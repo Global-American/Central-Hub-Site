@@ -71,7 +71,7 @@ TAP = (13, 66)
 # and how much larger it is drawn
 CARD_TABLE = (900, 190, 1070, 360)
 TABLE, TABLE_FOOT = (960, 240), (1014.5, 300)
-TABLE_AT = (1140, 870)
+TABLE_AT = (1152, 877)
 TABLE_SCALE = 1.0
 
 # The side of the forklift's box that faces right: its middle, how far it

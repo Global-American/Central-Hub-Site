@@ -7,7 +7,7 @@ import Autoplay from "embla-carousel-autoplay";
 const testimonials = [
   {
     id: 1,
-    text: "Ship It Smart has revolutionized our shipping process. The platform is incredibly intuitive and the cost savings are substantial. We've reduced our shipping costs by 30% while improving delivery times.",
+    text: "Ship itSmart has revolutionized our shipping process. The platform is incredibly intuitive and the cost savings are substantial. We've reduced our shipping costs by 30% while improving delivery times.",
     name: "Sarah Johnson",
     title: "Operations Director",
     company: "TechFlow Solutions",
@@ -23,7 +23,7 @@ const testimonials = [
   },
   {
     id: 3,
-    text: "We've been using Ship It Smart for over a year now and couldn't be happier. The carrier network is extensive and the analytics help us make better shipping decisions every day.",
+    text: "We've been using Ship itSmart for over a year now and couldn't be happier. The carrier network is extensive and the analytics help us make better shipping decisions every day.",
     name: "Emma Rodriguez",
     title: "Logistics Manager",
     company: "Craft & Co.",
@@ -55,7 +55,7 @@ const testimonials = [
   },
   {
     id: 7,
-    text: "Switching to Ship It Smart was one of our best business decisions. The user interface is clean, the pricing is transparent, and the support team is always available when we need them.",
+    text: "Switching to Ship itSmart was one of our best business decisions. The user interface is clean, the pricing is transparent, and the support team is always available when we need them.",
     name: "Rachel Martinez",
     title: "Business Owner",
     company: "Artisan Marketplace",

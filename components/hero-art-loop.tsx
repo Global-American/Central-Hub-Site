@@ -4,7 +4,7 @@ import Image from "next/image";
 import type { CSSProperties } from "react";
 
 // The round a slide's artwork can show: something going from station to
-// station, clockwise, in the order the work is done in. It runs on a ring on
+// station, in the order the work is done in. It runs on a ring on
 // the ground under the artwork, so it leaves from under one station and
 // comes in under the next, and each station lights up as it gets there.
 //
@@ -14,6 +14,9 @@ import type { CSSProperties } from "react";
 // truck then drives off the picture with it, the parcel comes off the back
 // of the truck as it goes and hops over to the phone and in behind it, the
 // phone turns over to say PARCEL DELIVERED, and it all starts again.
+//
+// On the Returns slide it is only the light (no `parcel`, no `delivery`),
+// going round the four stations without a break, the other way.
 //
 // Every coordinate is in the artwork's own pixels, like the rest of the
 // animation layer (hero-art-fx.tsx). The pictures are cut from the artwork
@@ -28,8 +31,9 @@ export type ArtLoop = {
   x: number;
   y: number;
   rx: number;
-  /** The four stations, first to last, going round clockwise: the middle of
-      the top of each one's pad. The ring should pass close to them. */
+  /** The four stations, first to last, going round one way (clockwise or the
+      other): the middle of the top of each one's pad. The ring should pass
+      close to them. */
   stops: [number, number][];
   /** The pads, all alike: how far each reaches either side of its middle,
       and how thick it is */
@@ -102,6 +106,11 @@ function timing(loop: ArtLoop) {
   return { legs, handover, round: handover + (loop.delivery ? DELIVERY : 0) };
 }
 
+/** What the light's keyframes are called. They are written in % of a round,
+    and every slide's are on the page at once, so rounds of different lengths
+    each need their own (--light, for the rule in globals.css). */
+const lightName = (round: number) => `hero-loop-light-${Math.round(round * 10)}`;
+
 // --- where things are -----------------------------------------------------
 
 // Slow away, quick, slow in: 0 to 1
@@ -155,8 +164,10 @@ function loopLegs(loop: ArtLoop) {
     };
     const [x0, y0] = path[0];
     const [x1, y1] = path[path.length - 1];
+    // The arc turns the way the stations go round: clockwise, or the other
+    const turn = from[0] * to[1] - from[1] * to[0] > 0 ? 1 : 0;
     return {
-      d: `M${x0.toFixed(1)} ${y0.toFixed(1)}A${loop.rx} ${ry.toFixed(1)} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`,
+      d: `M${x0.toFixed(1)} ${y0.toFixed(1)}A${loop.rx} ${ry.toFixed(1)} 0 0 ${turn} ${x1.toFixed(1)} ${y1.toFixed(1)}`,
       length: Math.round(length),
       at,
     };
@@ -205,7 +216,7 @@ function loopKeyframes(loop: ArtLoop, W: number): string {
     light.push(`${at(STOP + ((STEP - STOP) * k) / STEPS)}{${dash(ease(k / STEPS))};opacity:1}`);
   }
   light.push(`${at(STEP + 0.3)},100%{${dash(1)};opacity:0}`);
-  out.push(`@keyframes hero-loop-light{${light.join("")}}`);
+  out.push(`@keyframes ${lightName(round)}{${light.join("")}}`);
 
   // The parcel: under the pad it starts from until its first leg, then along
   // each leg in turn, and out of sight again once it is under the last pad
@@ -342,7 +353,7 @@ export function HeroArtUnder({
   const padRy = padRx * ISO;
   const { legs, handover, round } = timing(loop);
   const trips = loopLegs(loop).slice(0, legs);
-  const vars = { "--round": `${round}s` } as CSSProperties;
+  const vars = { "--round": `${round}s`, "--light": lightName(round) } as CSSProperties;
   const frame = {
     viewBox: `0 0 ${W} ${H}`,
     preserveAspectRatio: "none",
@@ -361,7 +372,7 @@ export function HeroArtUnder({
             key={i}
             className="hero-dock"
             style={{ animationDelay: `${when}s` }}
-            d={padOutline(x, y + padDeep / 2, padRx + 4, padRy + padDeep / 2 + 4)}
+            d={padOutline(x, y + padDeep / 2, padRx + 12, padRy + padDeep / 2 + 9)}
           />
         ))}
       </svg>

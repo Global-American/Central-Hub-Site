@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-// The ShipItSmart "it" mark (public/shipItSmartIcon.svg) drawn inline so each
+// The Ship itSmart "it" mark (public/shipItSmartIcon.svg) drawn inline so each
 // part can move on its own: it rolls in when scrolled into view, the dot on
 // the "i" keeps hopping onto the stem (which gives a little, while the "t"
 // wobbles and a ripple pulses out), and the badge flips like a coin on hover
@@ -42,7 +42,7 @@ export default function AnimatedItBadge({ className = "" }: { className?: string
           className="it-badge-coin"
           viewBox="0 0 2048 2048"
           role="img"
-          aria-label="ShipItSmart icon"
+          aria-label="Ship itSmart icon"
           onAnimationEnd={(e) => {
             if (e.animationName === "it-coin-flip") setFlipping(false);
           }}

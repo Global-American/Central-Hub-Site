@@ -1,4 +1,12 @@
-import { ChevronDown, type LucideIcon } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Loader2,
+  type LucideIcon,
+} from "lucide-react";
 
 // Shared building blocks for the long forms (quote, account setup). Styling
 // matches the contact form: white fields with navy borders that turn orange
@@ -19,6 +27,8 @@ export const addButtonClass =
   "flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#1F447B]/30 px-4 py-3 text-sm font-semibold text-[#1F447B] transition-colors hover:border-[#EB993C] hover:text-[#EB993C]";
 export const submitButtonClass =
   "inline-flex w-full items-center justify-center gap-2 rounded-md border-2 border-[#1F447B] bg-[#EB993C] px-10 py-3 text-lg font-semibold text-white shadow-lg transition-all duration-300 hover:bg-[#d4822a] hover:shadow-xl sm:w-auto";
+const backButtonClass =
+  "inline-flex w-full items-center justify-center gap-2 rounded-md border-2 border-[#1F447B] bg-white px-8 py-3 text-lg font-semibold text-[#1F447B] transition-colors hover:border-[#EB993C] hover:text-[#EB993C] sm:w-auto";
 export const checkboxClass = "h-5 w-5 shrink-0 accent-[#EB993C]";
 
 // A select and an input sharing one bordered box (phone prefix + number, etc.)
@@ -37,30 +47,214 @@ export function Required() {
 }
 
 /** One numbered step of a form. From lg up its title sits in a sticky
-    column on the left so it stays in view through the longer steps. */
+    column on the left so it stays in view through the longer steps.
+    In a stepped form (one step on screen at a time) pass `totalSteps`,
+    `hidden` for the steps not on screen, and `sectionRef` to reach the
+    step's fields; hidden steps stay mounted so their fields keep their
+    values and can still be validated. */
 export function FormSection({
   step,
+  totalSteps,
   title,
   description,
+  hidden,
+  sectionRef,
   children,
 }: {
   step: number;
+  totalSteps?: number;
   title: string;
   description: string;
+  hidden?: boolean;
+  sectionRef?: React.Ref<HTMLDivElement>;
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid gap-6 border-t border-[#1F447B] pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] lg:gap-12">
+    <div
+      ref={sectionRef}
+      hidden={hidden}
+      className="grid gap-6 border-t border-[#1F447B] pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] lg:gap-12"
+    >
       <div className="lg:sticky lg:top-28 lg:self-start">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#EB993C]">
           Step {step}
+          {totalSteps ? ` of ${totalSteps}` : ""}
         </p>
-        <h2 className="mt-2 text-xl font-semibold text-[#1F447B]">{title}</h2>
+        {/* Focusable so a stepped form can move focus here on a step change */}
+        <h2
+          tabIndex={-1}
+          className="mt-2 text-xl font-semibold text-[#1F447B] focus:outline-none"
+        >
+          {title}
+        </h2>
         <p className="mt-1 text-sm leading-relaxed text-[#324A6D]/70">
           {description}
         </p>
       </div>
       <div className="min-w-0 space-y-8">{children}</div>
+    </div>
+  );
+}
+
+/** Where a step stands in a stepped form:
+    `complete`  passed and still valid, can be reopened
+    `current`   the step on screen
+    `available` reached before but not (or no longer) complete, can be reopened
+    `upcoming`  not reached yet, locked */
+export type StepState = "complete" | "current" | "available" | "upcoming";
+
+const STEP_STATE_LABEL: Record<StepState, string> = {
+  complete: "completed",
+  current: "current step",
+  available: "not finished",
+  upcoming: "not started",
+};
+
+const stepMarkerClass: Record<StepState, string> = {
+  complete: "border-[#1F447B] bg-[#1F447B] text-white",
+  current: "border-[#EB993C] bg-[#EB993C] text-white",
+  available: "border-[#1F447B] bg-white text-[#1F447B]",
+  upcoming: "border-[#1F447B]/25 bg-white text-[#324A6D]/50",
+};
+
+const stepLabelClass: Record<StepState, string> = {
+  complete: "text-[#1F447B]",
+  current: "text-[#1F447B]",
+  available: "text-[#1F447B]",
+  upcoming: "text-[#324A6D]/50",
+};
+
+/** Breadcrumb trail for a stepped form (see useFormSteps). Steps already
+    reached are buttons that reopen them; steps still ahead are locked.
+    On narrow screens only the current step shows its label so all the
+    markers fit on one line; a trail of more than 5 steps also drops its
+    chevrons on phones and waits until lg to show every label. */
+export function StepTrail({
+  label,
+  steps,
+  onSelect,
+  navRef,
+}: {
+  label: string;
+  steps: { label: string; state: StepState }[];
+  onSelect: (index: number) => void;
+  navRef?: React.Ref<HTMLElement>;
+}) {
+  const isLong = steps.length > 5;
+
+  return (
+    // A step change scrolls back up to the trail; the site's scroll-padding
+    // already clears the fixed header, scroll-mt adds a little air below it
+    <nav ref={navRef} aria-label={label} className="scroll-mt-4">
+      <ol
+        className={`flex items-center sm:gap-2 ${isLong ? "gap-1.5" : "gap-1"}`}
+      >
+        {steps.map((step, index) => {
+          const isCurrent = step.state === "current";
+          return (
+            <li key={index} className="flex min-w-0 items-center gap-1 sm:gap-2">
+              {index > 0 && (
+                <ChevronRight
+                  className={`h-4 w-4 shrink-0 text-[#1F447B]/40 ${
+                    isLong ? "hidden sm:block" : ""
+                  }`}
+                  aria-hidden
+                />
+              )}
+              <button
+                type="button"
+                onClick={() => onSelect(index)}
+                disabled={step.state === "upcoming"}
+                aria-current={isCurrent ? "step" : undefined}
+                aria-label={`Step ${index + 1}: ${step.label}, ${STEP_STATE_LABEL[step.state]}`}
+                className={`group flex min-w-0 items-center gap-2 rounded-full py-1 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EB993C] focus-visible:ring-offset-2 disabled:cursor-not-allowed ${
+                  isLong ? "lg:pr-2" : "md:pr-2"
+                }`}
+              >
+                <span
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-sm transition-colors sm:h-8 sm:w-8 ${stepMarkerClass[step.state]} ${
+                    step.state === "complete" || step.state === "available"
+                      ? "group-hover:border-[#EB993C]"
+                      : ""
+                  }`}
+                >
+                  {step.state === "complete" ? (
+                    <Check className="h-4 w-4" strokeWidth={3} aria-hidden />
+                  ) : (
+                    <span aria-hidden>{index + 1}</span>
+                  )}
+                </span>
+                <span
+                  className={`truncate ${
+                    isCurrent ? "" : isLong ? "hidden lg:inline" : "hidden md:inline"
+                  } ${stepLabelClass[step.state]} ${
+                    step.state === "complete" || step.state === "available"
+                      ? "group-hover:text-[#EB993C]"
+                      : ""
+                  }`}
+                >
+                  {step.label}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+/** Back / Continue under a stepped form. Continue is a submit button, so
+    the form's onSubmit decides whether to move on or send; on the last step
+    it carries `submitLabel` instead. Pass `busyLabel` while the form is
+    being sent: both buttons lock and the submit button shows it with a
+    spinner. */
+export function StepActions({
+  onBack,
+  isLastStep,
+  submitLabel,
+  busyLabel,
+}: {
+  /** Omit on the first step */
+  onBack?: () => void;
+  isLastStep: boolean;
+  submitLabel: string;
+  busyLabel?: string;
+}) {
+  const isBusy = Boolean(busyLabel);
+
+  return (
+    <div className="flex flex-col-reverse gap-3 border-t border-[#1F447B] pt-8 sm:flex-row sm:items-center sm:justify-between">
+      {onBack ? (
+        <button
+          type="button"
+          onClick={onBack}
+          disabled={isBusy}
+          className={`${backButtonClass} disabled:cursor-not-allowed disabled:opacity-60`}
+        >
+          <ArrowLeft className="h-5 w-5" aria-hidden />
+          Back
+        </button>
+      ) : (
+        <span aria-hidden className="hidden sm:block" />
+      )}
+      <button
+        type="submit"
+        disabled={isBusy}
+        className={`${submitButtonClass} disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-[#EB993C]`}
+      >
+        {isBusy ? (
+          <>
+            <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+            {busyLabel}
+          </>
+        ) : (
+          <>
+            {isLastStep ? submitLabel : "Continue"}
+            <ArrowRight className="h-5 w-5" aria-hidden />
+          </>
+        )}
+      </button>
     </div>
   );
 }

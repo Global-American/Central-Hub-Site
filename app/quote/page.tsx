@@ -6,7 +6,6 @@ import CaptchaGate, { CaptchaLocked } from "@/components/captcha-gate";
 import { CAPTCHA_ENABLED } from "@/components/turnstile-widget";
 import Image from "next/image";
 import {
-  ArrowRight,
   Boxes,
   Container,
   Info,
@@ -25,6 +24,8 @@ import {
   OptionToggle,
   SegmentedControl,
   SelectField,
+  StepActions,
+  StepTrail,
   addButtonClass,
   fieldClass,
   joinedFieldClass,
@@ -32,9 +33,9 @@ import {
   labelClass,
   questionClass,
   removeButtonClass,
-  submitButtonClass,
   unitCardClass,
 } from "@/components/form-fields";
+import { useFormSteps } from "@/hooks/use-form-steps";
 
 interface Package {
   id: string;
@@ -364,6 +365,10 @@ export default function QuotePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Continue submits the form too; only the last step actually sends
+    if (!steps.advance()) return;
+
     const serviceLocation =
       shipmentMode === "freight" ? "Freight It Smart" : "Ship It Smart";
 
@@ -526,6 +531,16 @@ export default function QuotePage() {
     </div>
   );
 
+  // The form is a wizard: one step on screen at a time, with a breadcrumb
+  // trail above it
+  const steps = useFormSteps([
+    "Shipment",
+    "Contact",
+    "Addresses",
+    "Options",
+    shipmentMode === "freight" ? "Freight" : "Packages",
+  ]);
+
   return (
     <div className="flex flex-col min-h-screen text-foreground">
       <HeaderNav />
@@ -551,8 +566,8 @@ export default function QuotePage() {
               </p>
             </div>
 
-            {/* Quote Form. No panel behind it: the steps sit on the page
-                background, split by navy rules like the contact page. */}
+            {/* Quote Form. No panel behind it: the step sits on the page
+                background, between navy rules like the contact page. */}
             <div
               ref={formRef}
               className={`transition-all duration-700 ${
@@ -571,9 +586,15 @@ export default function QuotePage() {
               )}
 
               <CaptchaLocked unlocked={isHuman}>
-                <form onSubmit={handleSubmit} className="space-y-10 md:space-y-12">
+                <form
+                  onSubmit={handleSubmit}
+                  noValidate
+                  className="space-y-10 md:space-y-12"
+                >
+                  <StepTrail label="Quote progress" {...steps.trailProps} />
+
                   <FormSection
-                    step={1}
+                    {...steps.stepProps(0)}
                     title="Shipment Type"
                     description="How would you like to ship your parcels?"
                   >
@@ -596,7 +617,7 @@ export default function QuotePage() {
                   </FormSection>
 
                   <FormSection
-                    step={2}
+                    {...steps.stepProps(1)}
                     title="Contact Details"
                     description="Who should we send the quote to?"
                   >
@@ -665,7 +686,7 @@ export default function QuotePage() {
                   </FormSection>
 
                   <FormSection
-                    step={3}
+                    {...steps.stepProps(2)}
                     title="Addresses"
                     description="Where the shipment is collected from and delivered to."
                   >
@@ -737,7 +758,7 @@ export default function QuotePage() {
                   </FormSection>
 
                   <FormSection
-                    step={4}
+                    {...steps.stepProps(3)}
                     title="Additional Options"
                     description="Extra services and handling requirements for this shipment."
                   >
@@ -885,7 +906,7 @@ export default function QuotePage() {
                   </FormSection>
 
                   <FormSection
-                    step={5}
+                    {...steps.stepProps(4)}
                     title={
                       shipmentMode === "freight"
                         ? "Freight Details"
@@ -1504,13 +1525,7 @@ export default function QuotePage() {
                     )}
                   </FormSection>
 
-                  {/* Submit Button */}
-                  <div className="flex border-t border-[#1F447B] pt-8 sm:justify-end">
-                    <button type="submit" className={submitButtonClass}>
-                      Get Quote
-                      <ArrowRight className="h-5 w-5" aria-hidden />
-                    </button>
-                  </div>
+                  <StepActions {...steps.actionProps} submitLabel="Get Quote" />
                 </form>
               </CaptchaLocked>
             </div>

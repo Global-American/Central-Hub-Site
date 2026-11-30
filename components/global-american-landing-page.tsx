@@ -2,6 +2,7 @@ import HeaderNav from "@/components/header-nav";
 import HeroSection from "@/components/hero-section";
 import OurBrandsSection from "@/components/our-brands-section";
 import TestimonialsSection from "@/components/testimonials-section";
+import FAQSection from "@/components/faq-section";
 import CTASection from "@/components/cta-section";
 import Footer from "@/components/Footer";
 
@@ -15,6 +16,8 @@ export default function GlobalAmericanLandingPage() {
         <div className="relative">
           <OurBrandsSection />
           <TestimonialsSection />
+          {/* Last objections answered right before the closing CTA */}
+          <FAQSection />
         </div>
         <CTASection />
       </main>

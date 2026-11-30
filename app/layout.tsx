@@ -13,7 +13,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Global American LLC - Smart Logistics Solutions",
   description:
-    "Smart logistics solutions powered by ShipItSmart, FreightItSmart, ReturnItSmart, and FulfillItSmart. Intelligent supply chain management that moves industries forward.",
+    "Smart logistics solutions powered by Ship itSmart, Freight itSmart, Return itSmart, and Fulfill itSmart. Intelligent supply chain management that moves industries forward.",
   generator: "Next.js",
 };
 

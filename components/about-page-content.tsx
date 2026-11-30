@@ -3,11 +3,33 @@
 import { useState, useEffect, useRef } from "react";
 import WarehouseLocationsSection from "@/components/warehouse-locations-section";
 import Image from "next/image";
+import { brands } from "@/lib/brands";
+
+// The two divisions described on this page. Logos come from the shared brand
+// list so they stay in step with the rest of the site.
+const divisions = [
+  {
+    name: "Ship itSmart",
+    division: "Parcel Division",
+    logo: brands[0].logoColor,
+    description:
+      "A high-speed, multi-carrier shipping platform that connects directly to UPS, FedEx, DHL, and major e-commerce platforms—helping businesses automate order fulfillment and lock in competitive parcel rates in seconds.",
+  },
+  {
+    name: "Freight itSmart",
+    division: "Freight Division",
+    logo: brands[1].logoColor,
+    description:
+      "An independent freight consultancy specializing in global airfreight and ocean freight—helping businesses design smarter, unbiased international supply chain strategies without traditional freight forwarder markups.",
+  },
+];
 
 export default function AboutPageContent() {
   const [isAboutVisible, setIsAboutVisible] = useState(false);
+  const [isDivisionsVisible, setIsDivisionsVisible] = useState(false);
   const [isTeamVisible, setIsTeamVisible] = useState(false);
   const aboutRef = useRef<HTMLDivElement>(null);
+  const divisionsRef = useRef<HTMLDivElement>(null);
   const teamRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -17,15 +39,20 @@ export default function AboutPageContent() {
           if (entry.target === aboutRef.current && entry.isIntersecting) {
             setIsAboutVisible(true);
           }
+          if (entry.target === divisionsRef.current && entry.isIntersecting) {
+            setIsDivisionsVisible(true);
+          }
           if (entry.target === teamRef.current && entry.isIntersecting) {
             setIsTeamVisible(true);
           }
         });
       },
-      { threshold: 0.3 }
+      // Low enough that the tall, stacked blocks still trigger on a phone
+      { threshold: 0.15 }
     );
 
     if (aboutRef.current) observer.observe(aboutRef.current);
+    if (divisionsRef.current) observer.observe(divisionsRef.current);
     if (teamRef.current) observer.observe(teamRef.current);
 
     return () => observer.disconnect();
@@ -45,30 +72,27 @@ export default function AboutPageContent() {
           }`}
         >
           <div>
-            <h2 className="text-3xl md:text-4xl font-bold text-[#1F447B] mb-6">
-              About <span className="text-[#EB993C]">Us</span>
-            </h2>
-            <p className="text-lg text-[#324A6D] mb-6">
-              Ship It Smart is revolutionizing the shipping industry by
-              providing intelligent, cost-effective solutions for businesses of
-              all sizes. Our platform leverages cutting-edge technology to offer
-              exclusive discounts and streamlined logistics.
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#EB993C] mb-4">
+              About Us
             </p>
-            <p className="text-lg text-[#324A6D] mb-6">
-              With partnerships with major carriers like FedEx, DHL, and UPS, we
-              ensure your packages reach their destination safely, quickly, and
-              affordably.
+            <h1 className="text-3xl md:text-4xl font-bold leading-tight text-[#1F447B] mb-6">
+              Smarter Logistics, Built on{" "}
+              <span className="text-[#EB993C]">
+                Transparency and Technology
+              </span>
+            </h1>
+            <p className="text-xl font-medium leading-relaxed text-[#1F447B] mb-6">
+              Global American LLC combines multi-carrier parcel technology with
+              independent freight consulting—giving modern businesses one
+              unified platform to manage every shipment.
             </p>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="text-center">
-                <div className="text-3xl font-bold text-[#EB993C]">10K+</div>
-                <div className="text-[#324A6D]">Happy Customers</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl font-bold text-[#EB993C]">50+</div>
-                <div className="text-[#324A6D]">Countries Served</div>
-              </div>
-            </div>
+            <p className="text-lg text-[#324A6D]">
+              At Global American LLC, we believe shipping shouldn&apos;t require
+              juggling disconnected software, opaque carrier contracts, and
+              multiple logistics vendors. We built our company around a simple
+              idea: give businesses specialized expertise across every mode of
+              transport, all accessible through one seamless platform.
+            </p>
           </div>
           <div className="flex justify-center">
             {/* Placeholder until the team photo is ready: replace the file to swap it */}
@@ -81,6 +105,53 @@ export default function AboutPageContent() {
               className="w-full max-w-[560px] h-auto rounded-2xl border-2 border-[#1F447B] shadow-lg"
             />
           </div>
+        </div>
+
+        {/* Our two divisions */}
+        <div
+          ref={divisionsRef}
+          className={`mb-16 lg:mb-20 transition-all duration-700 ${
+            isDivisionsVisible
+              ? "opacity-100 translate-y-0"
+              : "opacity-0 translate-y-4"
+          }`}
+        >
+          <p className="text-lg text-[#324A6D] mb-8 max-w-3xl mx-auto text-center">
+            To deliver the best of both worlds, we operate through two
+            dedicated divisions:
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+            {divisions.map((division) => (
+              <div
+                key={division.name}
+                className="rounded-2xl border-2 border-[#1F447B] bg-white p-6 md:p-8 shadow-lg"
+              >
+                <Image
+                  src={division.logo}
+                  alt=""
+                  width={1480}
+                  height={390}
+                  sizes="240px"
+                  className="h-9 md:h-10 w-auto object-contain object-left"
+                />
+                <h3 className="mt-5 text-xl font-bold text-[#1F447B]">
+                  {division.name}{" "}
+                  <span className="font-semibold text-[#EB993C]">
+                    ({division.division})
+                  </span>
+                </h3>
+                <p className="mt-3 leading-relaxed text-[#324A6D]">
+                  {division.description}
+                </p>
+              </div>
+            ))}
+          </div>
+          <p className="text-lg text-[#324A6D] mt-10 max-w-4xl mx-auto text-center">
+            Whether you are shipping a single online order across town or
+            coordinating global air and ocean cargo, Global American gives you
+            the technology, market insight, and hands-on support to move your
+            business forward.
+          </p>
         </div>
 
         {/* Our Team Section */}

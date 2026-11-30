@@ -14,6 +14,7 @@ import { HeroArtUnder } from "@/components/hero-art-loop";
 // cache as the old one (which would put the old artwork over the new globe).
 import shipBase from "@/public/hero-variation-smart/fx/ship-base.png";
 import shipShip from "@/public/hero-variation-smart/fx/ship-ship.png";
+import shipPlane from "@/public/hero-variation-smart/fx/ship-plane.png";
 import freightBase from "@/public/hero-variation-smart/fx/freight-base.png";
 import freightShip from "@/public/hero-variation-smart/fx/freight-ship.png";
 import freightTruck from "@/public/hero-variation-smart/fx/freight-truck.png";
@@ -65,8 +66,13 @@ const shippingFx: ArtFx = {
   width: 1448,
   height: 1086,
   silhouette: `${FX}/ship-silhouette.webp`,
+  // The plane lands on its pad: it comes into view in the sky between the
+  // cloud and the phone, small, already on its way down (further back it
+  // would be in front of the phone), touches down on the near side of the
+  // pad's rim and rolls to the middle
   sprites: [
     { src: shipShip.src, x: 116, y: 300, w: 396, h: 280, motion: "sail", from: arriveFrom(7) },
+    { src: shipPlane.src, x: 297, y: 619, w: 275, h: 208, motion: "land", from: arriveFrom(27, 12), trip: 3.8, delay: 0.5, roll: 70, far: 0.4 },
   ],
   // The order on the phone goes out across the whole network
   lines: { mask: `${FX}/ship-lines.webp`, x: 890, y: 440, radius: 1000, tone: "light" },
@@ -125,7 +131,7 @@ const hubFx = (key: string, chipX: number): ArtFx => ({
   height: 1024,
   silhouette: `${FX}/${key}-silhouette.webp`,
   lines: { mask: `${FX}/${key}-lines.webp`, x: chipX, y: 570, radius: 520, tone: "electric" },
-  rings: { shape: "diamond", x: chipX, y: 570, rx: 188, grow: 2.2, behind: [chipX - 135, 150, 270, 290] },
+  rings: { shape: "diamond", x: chipX, y: 570, rx: 188, grow: 2.2, behind: [chipX - 160, 100, 320, 340] },
   sparkles: [
     [700, 70, 0.9],
     [1395, 560, 0.8],
@@ -174,6 +180,30 @@ const fulfilFx: ArtFx = {
       phone: { src: fulfilPhoneOrder.src, delivered: fulfilPhoneDelivered.src, x: 1188, y: 524, w: 124, h: 278, axis: 0.452 },
       hand: { src: fulfilHand.src, x: 1193, y: 670, w: 23, h: 40 },
     },
+  },
+};
+
+// Returns has the same round, as light alone: it sets off from the scanner
+// (bottom left) and goes to the truck (bottom right), the warehouse (top
+// right) and the returns desk (top left), and round again without a break.
+// That is the other way round from Fulfillment's: things coming back. The
+// ring passes through the middle of all four pads. (The artwork has the
+// truck, the warehouse and the desk in other places: scripts/hero_stations.py
+// moves them to these.)
+const returnFx: ArtFx = {
+  ...hubFx("return", 743),
+  loop: {
+    x: 716,
+    y: 546.5,
+    rx: 607,
+    // (it sets off from the scanner, bottom left)
+    stops: [
+      [277.5, 789.5],
+      [1155.5, 791.5],
+      [1153.5, 302.5],
+      [278.5, 302.5],
+    ],
+    pad: [180, 18],
   },
 };
 
@@ -226,11 +256,14 @@ const slides = [
     width: 1440,
     height: 1024,
     artInsetRight: 7.22,
-    fx: hubFx("return", 743),
+    fx: returnFx,
+    // A fifth bigger than the artwork's own globe, and higher by as much as
+    // its radius grew, so its foot is still on the tip of the board's beam
+    // (hubFx hides the rings behind a box this size)
     globe: {
       x: 51.77,
-      y: 27.96,
-      size: 17.65,
+      y: 25.47,
+      size: 21.2,
       fallback: "/hero-variation-smart/return-it-smart-globe.png",
     },
   },
@@ -246,10 +279,11 @@ const slides = [
     height: 1024,
     artInsetRight: 8.06,
     fx: fulfilFx,
+    // As on Returns
     globe: {
       x: 50.87,
-      y: 28.06,
-      size: 17.65,
+      y: 25.57,
+      size: 21.2,
       fallback: "/hero-variation-smart/fulfil-it-smart-globe.png",
     },
   },

@@ -13,7 +13,7 @@ gives up, as pictures of their own:
   parcel           the parcel
 Its top right pad is left bare for the truck and the trolley (the loose boxes
 that stood there go), and on its bottom right pad a second trolley takes the
-place of the forklift.
+place of the forklift, turned to point down the pad to the bottom left.
 
 Used by build-hero-fx.py.
 """
@@ -47,7 +47,10 @@ TROLLEY, STACK = (1127, 317), (1090, 257)
 # The forklift on the phone's pad (a point on its mast), and where the second
 # trolley goes in its place: this far from where the first one stands
 FORKLIFT = (1073, 707)
-SECOND_TROLLEY = (-26, 492)
+SECOND_TROLLEY = (-27, 487)
+# The boxes on a trolley: their lit side, their side in shade and the tape
+# down that one
+BOX_LIT, BOX_SHADE, BOX_TAPE = (229, 182, 126), (209, 150, 100), (203, 126, 97)
 # The three circuit traces the forklift stood in front of: where each comes
 # out from behind it (x, the middle of the trace there) and how far right it
 # has to go on, dropping DROP a pixel, to be under the pad's edge
@@ -298,10 +301,26 @@ def standing(a):
     return in_box(things & ~order.far_line(a) & ~trace, order.STATION)
 
 
+def turn_trolley(trolley):
+    """The trolley turned round to point the other way along the floor, to
+    the bottom left: its picture left to right. That puts the lit side of its
+    boxes on the right, so the two sides trade colours (and the tape takes
+    the lit side's light): every box in the picture is lit from the left."""
+    out = np.ascontiguousarray(trolley[:, ::-1])
+    rgb = out[..., :3].astype(int)
+    lit_tape = np.round(np.array(BOX_TAPE) * BOX_LIT / np.array(BOX_SHADE)).astype(int)
+    for old, new in ((BOX_LIT, BOX_SHADE), (BOX_SHADE, BOX_LIT), (BOX_TAPE, lit_tape)):
+        near = np.abs(rgb - old).max(axis=2) < 6
+        out[near, :3] = np.clip(rgb[near] - old + new, 0, 255)
+    return out
+
+
 def swap_forklift(a, trolley, corner):
     """The artwork with the forklift taken off the phone's pad and a trolley
-    like the one by the truck in its place, behind the man and the roller
-    table. The traces the forklift stood in front of are run on to the pad."""
+    like the one by the truck in its place, turned to point to the bottom
+    left, behind the man and the roller table. The traces the forklift stood
+    in front of are run on to the pad."""
+    trolley = turn_trolley(trolley)
     things = standing(a)
     gone = grow(fill_holes(label_from(things, FORKLIFT)), 2)
     out = order.clear(a, gone, order.PAD)

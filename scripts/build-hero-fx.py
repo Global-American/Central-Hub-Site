@@ -2,13 +2,21 @@
 
 Writes public/hero-variation-smart/fx/ (see components/hero-art-fx.tsx):
   <slide>-base.png        the artwork with its vehicles taken out and its
-                          middle redrawn: for Freight a projector for the
-                          page's globe in place of the ring and dotted globe
-                          (hero_projector.py), for Returns and Fulfillment a
-                          circuit board in place of the cog
+                          middle redrawn. Shipping gets the brand's "it"
+                          badge on the two parcels being carried (the
+                          courier's and the scooter's), as its stacked
+                          parcels have, and the pad its plane lands on
+                          drawn whole, as the plane hid half of it
+                          (hero_landing_pad.py). Freight gets a projector
+                          for the page's globe in place of the ring and
+                          dotted globe (hero_projector.py), Returns and
+                          Fulfillment a circuit board in place of the cog
                           (hero_circuit_board.py). Returns' truck has the
                           front of its box filled in (the artwork leaves it
-                          see-through over the cab). Fulfillment also gets the
+                          see-through over the cab), and three of its
+                          stations trade places: the truck goes bottom
+                          right, the warehouse top right and the desk top
+                          left (hero_stations.py). Fulfillment also gets the
                           man placing an order on a phone from its card
                           picture, in place of the worker and the tall phone
                           on its bottom right station (hero_order_phone.py),
@@ -27,6 +35,8 @@ Writes public/hero-variation-smart/fx/ (see components/hero-art-fx.tsx):
                           (phone-delivered), the hand in front of it, and
                           the parcel
   <slide>-<vehicle>.png   each vehicle on its own, cropped to its box
+                          (Shipping's plane with the pad it stood on taken
+                          out of its edges: hero_landing_pad.py)
   <slide>-lines.webp      only the artwork's network / circuit lines, with a
                           soft halo, as a mask for the waves of light
   <slide>-silhouette.webp the artwork's outline (half size), as a mask for
@@ -49,9 +59,12 @@ from PIL import Image, ImageFilter
 
 from hero_circuit_board import find_traces, swap_cog
 from hero_delivery import fill_box_front, take_delivery
+from hero_iso import ISO_X
+from hero_landing_pad import lift_plane
 from hero_order_phone import swap_worker
 from hero_packing_station import swap_desk
 from hero_projector import swap_hub
+from hero_stations import move_stations
 from hero_warehouse import swap_yard
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "public", "hero-variation-smart")
@@ -61,6 +74,16 @@ CARDS = os.path.join(ROOT, "..", "card-thumbnails")
 
 # A point on the side of the Returns picture's truck
 RETURN_TRUCK = (280, 239)
+
+# The parcels being carried in the Shipping picture, the courier's and the
+# one on the back of the scooter: the middle of the side of each that faces
+# us and has no tape on it, and how far that side rises for each pixel
+# across. Then the badge on it: how far it reaches up and down from there
+# (the side is seen at a slant, so it is ISO_X as wide), and the brand's
+# roundel it is made from
+SHIP_PARCELS = [((985, 826.5), -0.57), ((1044.5, 571), 0.54)]
+BADGE = 14
+BADGE_ICON = os.path.join(ROOT, "..", "shipItSmartIcon.png")
 
 
 def load(name):
@@ -115,8 +138,20 @@ def white(alpha):
     return img
 
 
+def save(img, name, kind="PNG", **options):
+    """Write the file whole or not at all: the site imports these pictures,
+    and a dev server that is running reads them as soon as they change."""
+    path = os.path.join(OUT, name)
+    img.save(path + ".part", kind, **options)
+    os.replace(path + ".part", path)
+
+
+def save_png(a, name):
+    save(Image.fromarray(a), name, optimize=True)
+
+
 def save_webp(img, name):
-    img.save(os.path.join(OUT, name), "WEBP", lossless=True, method=6)
+    save(img, name, "WEBP", lossless=True, method=6)
 
 
 def save_lines(mask, a, name):
@@ -144,11 +179,38 @@ def split(a, points, pad=4):
         x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
         sprite = a[y0:y1, x0:x1].copy()
         sprite[..., 3] = np.where(region[y0:y1, x0:x1], sprite[..., 3], 0)
-        Image.fromarray(sprite).save(os.path.join(OUT, name + ".png"), optimize=True)
+        save_png(sprite, name + ".png")
         base[..., 3] = np.where(region, 0, base[..., 3])
         taken |= region
         print(f"  {name}: x {x0}, y {y0}, w {x1 - x0}, h {y1 - y0}")
     return base, taken
+
+
+def stick_badges(a, parcels):
+    """The brand's "it" in its blue roundel on the side of each parcel, lying
+    on that side the way the artwork's stacked parcels have it on their tops."""
+    ss = 4  # drawn oversized and scaled down, so its edge comes out smooth
+    n = round(2 * BADGE * ss)
+    icon = Image.open(BADGE_ICON).convert("RGBA").resize((n, n), Image.LANCZOS)
+    img = Image.fromarray(a)
+    wide, high = BADGE * ISO_X, BADGE
+    for (cx, cy), rise in parcels:
+        lean = abs(rise) * wide
+        x0, y0 = int(cx - wide - 2), int(cy - high - lean - 2)
+        x1, y1 = int(cx + wide + 3), int(cy + high + lean + 3)
+        # Where in the roundel each pixel of the layer comes from
+        across, down = n / (2 * ss * wide), n / (2 * ss * high)
+        layer = icon.transform(
+            ((x1 - x0) * ss, (y1 - y0) * ss),
+            Image.AFFINE,
+            (
+                across, 0, ((x0 - cx) / wide + 1) * n / 2,
+                -rise * down, down, ((y0 - cy - rise * (x0 - cx)) / high + 1) * n / 2,
+            ),
+            Image.BICUBIC,
+        )
+        img.alpha_composite(layer.reduce(ss), (x0, y0))
+    return np.array(img)
 
 
 def channels(a):
@@ -159,10 +221,17 @@ def main():
     os.makedirs(OUT, exist_ok=True)
 
     print("Shipping")
-    a = load("ship-it-smart.png")
-    save_silhouette(a, "ship-silhouette.webp")
+    a = stick_badges(load("ship-it-smart.png"), SHIP_PARCELS)
+    # The plane flies in and lands on its pad, so it is a picture of its own
+    # and the pad is whole without it (hero_landing_pad.py)
+    a, plane, (x, y) = lift_plane(a)
+    save_png(plane, "ship-plane.png")
+    print(f"  ship-plane: x {x}, y {y}, w {plane.shape[1]}, h {plane.shape[0]}")
+    whole = Image.fromarray(a)  # with the plane back in its place
+    whole.alpha_composite(Image.fromarray(plane), (x, y))
+    save_silhouette(np.array(whole), "ship-silhouette.webp")
     base, taken = split(a, {"ship-ship": (300, 450)})
-    Image.fromarray(base).save(os.path.join(OUT, "ship-base.png"), optimize=True)
+    save_png(base, "ship-base.png")
     R, G, B, A = channels(a)
     cyan = (A > 80) & (G > 170) & (B > 200) & (R < 160) & (G - R > 90) & ~dilate(taken, 2)
     cyan[550:815, 655:940] = False  # truck box and its lettering
@@ -180,7 +249,7 @@ def main():
     lab, _ = label(base[..., 3] > 40, 4)
     ring = lab == lab[500, 900]
     base, blocked = swap_hub(base, dilate(ring, 4) & ((lab == 0) | ring))
-    Image.fromarray(base).save(os.path.join(OUT, "freight-base.png"), optimize=True)
+    save_png(base, "freight-base.png")
     save_webp(white(255 - blocked), "freight-cover.webp")
     whole = base.copy()  # with the vehicles back in their places
     whole[taken] = a[taken]
@@ -205,6 +274,8 @@ def main():
         if key == "return":
             # The front of its truck's box, which the artwork leaves open
             art = fill_box_front(art, RETURN_TRUCK)
+            # ... and then its truck, its warehouse and its desk change places
+            art, station = move_stations(art)
         if key == "fulfil":
             card = np.array(Image.open(os.path.join(CARDS, "fulfill-itsmart.png")).convert("RGBA"))
             # Its truck and its phone are pictures of their own, for the
@@ -221,10 +292,10 @@ def main():
             np.roll(real, shift, 1),
             np.roll(keep, shift, 1),
         )
-        Image.fromarray(a).save(os.path.join(OUT, f"{key}-base.png"), optimize=True)
+        save_png(a, f"{key}-base.png")
         whole = Image.fromarray(a)
         for name, (part, (x, y)) in parts.items():
-            Image.fromarray(part).save(os.path.join(OUT, f"{key}-{name}.png"), optimize=True)
+            save_png(part, f"{key}-{name}.png")
             print(f"  {name}: x {x}, y {y}, w {part.shape[1]}, h {part.shape[0]}")
             if name in ("phone-order", "trolley"):  # always there: the gloss is for them too
                 whole.alpha_composite(Image.fromarray(part), (x, y))

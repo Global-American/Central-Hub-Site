@@ -5,7 +5,7 @@ import AboutPageContent from "@/components/about-page-content";
 export const metadata = {
   title: "About Us - Global American LLC",
   description:
-    "Learn more about Global American LLC, your trusted partner in logistics and freight forwarding solutions worldwide.",
+    "Global American LLC combines multi-carrier parcel technology with independent freight consulting, giving modern businesses one unified platform to manage every shipment.",
 };
 
 export default function AboutPage() {

@@ -22,7 +22,7 @@ export const brands = [
     summary:
       "Parcel shipping with discounted rates from global carriers, optimized routes and real-time tracking.",
     description:
-      "The world's leading brands trust ShipItSmart to streamline their shipping operations with unparalleled speed and precision. Our platform connects you to global carriers, optimizes routes, and provides real-time tracking—making international shipping smarter and more efficient.",
+      "The world's leading brands trust Ship itSmart to streamline their shipping operations with unparalleled speed and precision. Our platform connects you to global carriers, optimizes routes, and provides real-time tracking—making international shipping smarter and more efficient.",
     color: "bg-gradient-to-br from-[#EB993C] to-[#d88730]",
     textColor: "text-white",
     // Tagline colours, taken from the card logo: navy with a white "it" on
@@ -54,7 +54,7 @@ export const brands = [
     summary:
       "Air, ocean and heavy freight through a single integration, with smart routing and end-to-end visibility.",
     description:
-      "FreightItSmart is revolutionizing freight logistics, connecting businesses to top freight carriers and services with a single integration. Smart routing algorithms, advanced optimization, and comprehensive tracking make heavy cargo transportation faster, leaner, and more cost-effective.",
+      "Freight itSmart is revolutionizing freight logistics, connecting businesses to top freight carriers and services with a single integration. Smart routing algorithms, advanced optimization, and comprehensive tracking make heavy cargo transportation faster, leaner, and more cost-effective.",
     color: "bg-gradient-to-br from-[#14529f] to-[#0f3c75]",
     textColor: "text-white",
     taglineColor: "text-white",
@@ -83,7 +83,7 @@ export const brands = [
     summary:
       "Reverse logistics that streamlines return authorization and routing and maximizes recovery value.",
     description:
-      "ReturnItSmart transforms the returns process into a competitive advantage. Our intelligent reverse logistics platform streamlines return authorization, optimizes return routing, and maximizes recovery value—turning returns from a cost center into a customer satisfaction driver.",
+      "Return itSmart transforms the returns process into a competitive advantage. Our intelligent reverse logistics platform streamlines return authorization, optimizes return routing, and maximizes recovery value—turning returns from a cost center into a customer satisfaction driver.",
     color: "bg-gradient-to-br from-[#EB993C] to-[#d88730]",
     textColor: "text-white",
     taglineColor: "text-[#0F539A]",
@@ -111,7 +111,7 @@ export const brands = [
     summary:
       "Order processing, inventory management and distribution in one fulfillment platform that scales with you.",
     description:
-      "FulfillItSmart is the ultimate fulfillment solution, seamlessly integrating order processing, inventory management, and distribution. From order to delivery, our platform ensures accurate, fast, and cost-effective fulfillment that scales with your business growth.",
+      "Fulfill itSmart is the ultimate fulfillment solution, seamlessly integrating order processing, inventory management, and distribution. From order to delivery, our platform ensures accurate, fast, and cost-effective fulfillment that scales with your business growth.",
     color: "bg-gradient-to-br from-[#14529f] to-[#0f3c75]",
     textColor: "text-white",
     taglineColor: "text-white",

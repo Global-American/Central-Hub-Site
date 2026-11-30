@@ -56,28 +56,28 @@ const globalLocations = [
 // Main 4 solutions with taglines
 const partnerSolutions = [
   {
-    name: "ShipItSmart",
+    name: "Ship itSmart",
     tagline: "Playing it smart, Shipping solutions",
     description:
       "Discounted express and economy shipping with FedEx, DHL, and UPS for domestic and international parcels—rate compare, book, and track in one place.",
     logo: "/shipitsmart.svg",
   },
   {
-    name: "FreightItSmart",
+    name: "Freight itSmart",
     tagline: "Playing it smart, Freight solutions",
     description:
       "LTL, FTL, air, and ocean freight made simple—instant quotes, multi‑carrier options, and end‑to‑end visibility for heavy and bulk shipments.",
     logo: "/frieghtit.svg",
   },
   {
-    name: "ReturnItSmart",
+    name: "Return itSmart",
     tagline: "Playing it smart, Returns solutions",
     description:
       "Hassle‑free returns with prepaid labels, smart routing, and status updates—improve CX while controlling costs and reverse‑logistics complexity.",
     logo: "/returnit.svg",
   },
   {
-    name: "FulfillItSmart",
+    name: "Fulfill itSmart",
     tagline: "Playing it smart, Fulfillment solutions",
     description:
       "Omnichannel fulfillment and inventory sync—pick, pack, and ship with real‑time rates, automation rules, and integrations to your sales channels.",
@@ -198,6 +198,8 @@ export default function Footer() {
                 { label: "Quote", href: "/quote" },
                 { label: "About Us", href: "/about" },
                 { label: "Contact Us", href: "/contact" },
+                { label: "FAQ", href: "/#faq" },
+                { label: "Booking Form", href: "/bookingForm" },
                 { label: "Account Form", href: "/accountForm" },
               ].map((link) => (
                 <div
@@ -233,10 +235,10 @@ export default function Footer() {
                 {/* Each brand opens its own site in a new tab, like the
                     brand cards on the homepage. */}
                 {[
-                  { label: "ShipItSmart", href: BRAND_URLS.ship },
-                  { label: "FreightItSmart", href: BRAND_URLS.freight },
-                  { label: "ReturnItSmart", href: BRAND_URLS.return },
-                  { label: "FulfillItSmart", href: BRAND_URLS.fulfill },
+                  { label: "Ship itSmart", href: BRAND_URLS.ship },
+                  { label: "Freight itSmart", href: BRAND_URLS.freight },
+                  { label: "Return itSmart", href: BRAND_URLS.return },
+                  { label: "Fulfill itSmart", href: BRAND_URLS.fulfill },
                 ].map((link) => (
                   <li
                     key={link.label}

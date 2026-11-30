@@ -7,6 +7,10 @@ image, except for the lettering along its side, which would read backwards:
 the lettering is lifted off first, and put back leaning the other way (the
 same letters, sheared to run down the far side of the body).
 
+That puts the start of the lettering, not its end, beside the few windows
+behind it, with no room between them. So those windows are lifted off too and
+put back a little further towards the tail.
+
 Reads the layers scripts/build-hero-fx.py cuts (run that first if the artwork
 changes) and writes, next to them in public/hero-variation-smart/fx/:
   freight-plane-right.png        the plane pointing down and to the right
@@ -36,6 +40,13 @@ LETTERS_X = (199, 306)
 LETTERS_MID, LETTERS_CLIMB = (254, 241), 0.575
 LETTERS_UP, LETTERS_DOWN = 26, 22
 NAVY, ORANGE = np.array([15, 84, 152.0]), np.array([246, 166, 60.0])
+# The windows behind the lettering: the box they are in (nothing else there
+# is that dark), their colour, and how far towards the tail they are moved,
+# along their own row (as the artwork has the plane: the tail is to the
+# right there, and up)
+WINDOWS = (306, 178, 346, 214)
+WINDOW = np.array([2, 26, 103.0])
+WINDOWS_BACK = (18, -10)
 
 
 def load(name):
@@ -59,6 +70,16 @@ def lettering(a):
     return grow(ink & band, 2) & band
 
 
+def back_windows(a):
+    """Where the windows behind the lettering are, and a pixel or two round
+    them."""
+    R, G, B, A = [a[..., i].astype(int) for i in range(4)]
+    rows, cols = np.mgrid[0 : a.shape[0], 0 : a.shape[1]]
+    x0, y0, x1, y1 = WINDOWS
+    box = (cols >= x0) & (cols < x1) & (rows >= y0) & (rows < y1)
+    return grow(box & (A > 250) & (R < 70) & (G < 70) & (B < 190), 2) & box
+
+
 def fill(a, hole):
     """The picture with the hole filled from round its edge inwards, each
     pixel the average of its neighbours that are already known."""
@@ -79,12 +100,13 @@ def fill(a, hole):
     return out
 
 
-def lift(a, hole, clean):
-    """The lettering on its own: for each pixel, how much navy or orange ink
-    it takes to get from the body's own colour to the picture's."""
+def lift(a, hole, clean, inks=(NAVY, ORANGE)):
+    """What is drawn on the body there, on its own: for each pixel, how much
+    of an ink (the lettering's navy or orange) it takes to get from the
+    body's own colour to the picture's."""
     rgb, under = a[..., :3].astype(float), clean[..., :3]
     layer = np.zeros(a.shape, np.uint8)
-    for ink in (NAVY, ORANGE):
+    for ink in inks:
         towards = ink - under
         share = ((rgb - under) * towards).sum(axis=2) / np.maximum((towards**2).sum(axis=2), 1)
         mine = hole & (share > 0.08) & (share * 255 > layer[..., 3])
@@ -95,9 +117,10 @@ def lift(a, hole, clean):
 
 def main():
     a = load("freight-plane.png")
-    hole = lettering(a)
-    clean = fill(a, hole)
+    hole, panes = lettering(a), back_windows(a)
+    clean = fill(a, hole | panes)
     letters = Image.fromarray(lift(a, hole, clean))
+    windows = Image.fromarray(lift(a, panes, clean, (WINDOW,)))
 
     # The body, mirrored; then the lettering over it, moved to where it now
     # is and sheared to run down that side (its uprights stay upright)
@@ -112,6 +135,10 @@ def main():
             Image.BICUBIC,
         )
     )
+    # ... and the windows behind it, mirrored with the body and moved back
+    # (to the left now, and up)
+    back, up = WINDOWS_BACK[0], -WINDOWS_BACK[1]
+    plane.alpha_composite(windows.transpose(Image.FLIP_LEFT_RIGHT), (0, 0), (back, up))
     save(plane, "freight-plane-right.png", "PNG", optimize=True)
 
     # The outline of the finished picture, for the gloss that sweeps over it

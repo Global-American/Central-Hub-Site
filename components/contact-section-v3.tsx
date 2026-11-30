@@ -102,25 +102,25 @@ function SimpleCheckbox({
 const brands = [
   {
     id: "shipitsmart",
-    name: "ShipItSmart",
+    name: "Ship itSmart",
     description: "Global Shipping Simplified",
     icon: <Ship className="h-4 w-4" />,
   },
   {
     id: "freightitsmart",
-    name: "FreightItSmart",
+    name: "Freight itSmart",
     description: "Freight Management Reinvented",
     icon: <Truck className="h-4 w-4" />,
   },
   {
     id: "returnitsmart",
-    name: "ReturnItSmart",
+    name: "Return itSmart",
     description: "Reverse Logistics Perfected",
     icon: <RotateCcw className="h-4 w-4" />,
   },
   {
     id: "fulfillitsmart",
-    name: "FulfillItSmart",
+    name: "Fulfill itSmart",
     description: "End-to-End Fulfillment Excellence",
     icon: <Package className="h-4 w-4" />,
   },

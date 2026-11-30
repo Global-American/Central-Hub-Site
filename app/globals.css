@@ -949,6 +949,14 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   }
 }
 
+/* A plane that lands stays where it stops, with its shadow on the ground
+   under it. On its way down the shadow comes up to meet it: that is in its
+   trip's keyframes, written by the component (hero-art-fx.tsx, which has
+   these numbers too). */
+.hero-sprite[data-motion="land"] {
+  filter: drop-shadow(0 0.35cqw 0.45cqw rgb(3 24 66 / 0.45));
+}
+
 /* Waves of light running out along the artwork's own lines. The layer is
    masked to the lines, so a wave only lights them as it passes. */
 .hero-wave {
@@ -1051,13 +1059,14 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   0% {
     opacity: 0;
   }
-  2.5% {
+  2.5%,
+  6% {
     opacity: 1;
   }
-  10% {
-    opacity: 0.6;
+  13% {
+    opacity: 0.65;
   }
-  24%,
+  28%,
   100% {
     opacity: 0;
   }
@@ -1074,8 +1083,10 @@ select:not([multiple]):not([size]):not(.appearance-none) {
 }
 .hero-dock-ring {
   fill: none;
-  stroke: rgb(190 245 255);
-  stroke-width: 2;
+  stroke: rgb(205 248 255);
+  /* (on screen, not in the artwork's pixels: it keeps its weight as the
+     picture gets smaller, down to a point) */
+  stroke-width: clamp(2.5px, 0.55cqw, 5px);
   vector-effect: non-scaling-stroke;
   transform-box: view-box;
   opacity: 0;
@@ -1088,12 +1099,13 @@ select:not([multiple]):not([size]):not(.appearance-none) {
     transform: scale(1);
     opacity: 0;
   }
-  1.5% {
-    opacity: 0.9;
+  1.5%,
+  5% {
+    opacity: 1;
   }
-  12%,
+  16%,
   100% {
-    transform: scale(1.3);
+    transform: scale(1.45);
     opacity: 0;
   }
 }
@@ -1106,8 +1118,9 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   stroke-dashoffset: calc(var(--from) * 1px);
   opacity: 0;
 }
+/* (--light: the keyframes for a round of this length, by name) */
 .hero-art[data-active="true"] .hero-loop-light path {
-  animation: hero-loop-light var(--round) linear infinite both;
+  animation: var(--light) var(--round) linear infinite both;
 }
 .hero-parcel {
   position: absolute;
@@ -1244,14 +1257,26 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   container-type: inline-size;
 }
 
-/* The bright quarter of a pad's band: a quarter of a disc lying on the
-   ground (squashed to the pad's shape), turning about the pad's middle */
-.delivery-quarter {
+/* The bright quarter of a pad's band, here and on the Freight itSmart
+   picture: a quarter of a disc lying on the ground (squashed to the pad's
+   shape), turning about the pad's middle. It is the metallic blue of the
+   trucks' boxes in the hero pictures, with the same streak of light across
+   it. */
+.delivery-quarter,
+.freight-quarter {
   position: absolute;
   aspect-ratio: 1;
   translate: -50% -50%;
   transform: scaleY(var(--squash));
-  background: conic-gradient(from 90deg, rgb(0 254 253) 0deg 90deg, transparent 90deg 360deg);
+  background: conic-gradient(
+    from 90deg,
+    rgb(40 168 236) 0deg,
+    rgb(63 200 250) 22deg,
+    rgb(214 247 255) 44deg,
+    rgb(92 214 252) 60deg,
+    rgb(44 178 242) 90deg,
+    transparent 90deg 360deg
+  );
 }
 .delivery-art[data-active="true"] .delivery-quarter {
   animation: delivery-turn var(--turn) linear infinite;
@@ -1573,24 +1598,8 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   container-type: inline-size;
 }
 
-/* The bright quarter of the pad's band, in the blue of the truck's box with
-   the same streak of light across it: a quarter of a disc lying on the
-   ground (squashed to the pad's shape), turning about the pad's middle */
-.freight-quarter {
-  position: absolute;
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  transform: scaleY(var(--squash));
-  background: conic-gradient(
-    from 90deg,
-    rgb(40 168 236) 0deg,
-    rgb(63 200 250) 22deg,
-    rgb(214 247 255) 44deg,
-    rgb(92 214 252) 60deg,
-    rgb(44 178 242) 90deg,
-    transparent 90deg 360deg
-  );
-}
+/* The bright quarter of the pad's band turns (it is drawn like the Ship
+   itSmart picture's: see .delivery-quarter) */
 .freight-art[data-active="true"] .freight-quarter {
   animation: delivery-turn 11s linear infinite;
 }

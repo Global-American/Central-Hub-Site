@@ -12,25 +12,25 @@
 // const brands = [
 //   {
 //     id: "shipitsmart",
-//     name: "ShipItSmart",
+//     name: "Ship itSmart",
 //     description: "Global Shipping Simplified",
 //     icon: <Ship className="h-4 w-4" />,
 //   },
 //   {
 //     id: "freightitsmart",
-//     name: "FreightItSmart",
+//     name: "Freight itSmart",
 //     description: "Freight Management Reinvented",
 //     icon: <Truck className="h-4 w-4" />,
 //   },
 //   {
 //     id: "returnitsmart",
-//     name: "ReturnItSmart",
+//     name: "Return itSmart",
 //     description: "Reverse Logistics Perfected",
 //     icon: <RotateCcw className="h-4 w-4" />,
 //   },
 //   {
 //     id: "fulfillitsmart",
-//     name: "FulfillItSmart",
+//     name: "Fulfill itSmart",
 //     description: "End-to-End Fulfillment Excellence",
 //     icon: <Package className="h-4 w-4" />,
 //   },
@@ -444,25 +444,25 @@ function SimpleCheckbox({
 const brands = [
   {
     id: "shipitsmart",
-    name: "ShipItSmart",
+    name: "Ship itSmart",
     description: "Global Shipping Simplified",
     icon: <Ship className="h-4 w-4" />,
   },
   {
     id: "freightitsmart",
-    name: "FreightItSmart",
+    name: "Freight itSmart",
     description: "Freight Management Reinvented",
     icon: <Truck className="h-4 w-4" />,
   },
   {
     id: "returnitsmart",
-    name: "ReturnItSmart",
+    name: "Return itSmart",
     description: "Reverse Logistics Perfected",
     icon: <RotateCcw className="h-4 w-4" />,
   },
   {
     id: "fulfillitsmart",
-    name: "FulfillItSmart",
+    name: "Fulfill itSmart",
     description: "End-to-End Fulfillment Excellence",
     icon: <Package className="h-4 w-4" />,
   },
@@ -909,10 +909,10 @@ export default function ContactPage() {
                     <div className="relative rounded-xl border-2 border-dashed border-[#EB993C] bg-white/60 p-3">
                       <div className="mb-2 border-l-4 border-[#EB993C] pl-4">
                         <p className="text-sm font-semibold text-[#1F447B]">
-                          Which ShipItSmart services are they interested in?
+                          Which Ship itSmart services are they interested in?
                         </p>
                         <p className="text-xs text-[#324A6D]">
-                          These options only apply to the selected ShipItSmart
+                          These options only apply to the selected Ship itSmart
                           service above.
                         </p>
                       </div>

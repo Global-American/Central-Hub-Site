@@ -7,7 +7,9 @@ forklift. swap_yard clears the pad and leaves on it:
     drawing's mirror image, except for the lettering on its side, which
     would read backwards: the lettering is lifted off first and put back
     leaning the other way. The two slopes of its roof change colours, so it
-    is still lit from the left like the rest of the picture
+    is still lit from the left like the rest of the picture. It is then
+    painted the metallic blue of the trucks' boxes (METALLIC): blue walls,
+    and a paler blue roof with a streak of light across it
   - an orange forklift from the Fulfill itSmart card picture
     (public/card-thumbnails/fulfill-itsmart.png), taking its load in at the
     warehouse's door
@@ -60,6 +62,21 @@ LETTERS_X = (408, 498)
 LETTERS_UP = (8, 50)
 LETTERS_CLIMB = 0.58
 NAVY, ORANGE = (6, 74, 144), (254, 167, 48)
+
+# --- the warehouse in metallic blue ---------------------------------------
+
+# Paint it the blue of the trucks' boxes (False leaves it the artwork's grey)
+METALLIC = True
+# Its walls: the one facing the light, and the one with the door in it
+WALL_BLUE, WALL_BLUE_SHADE = (48, 184, 240), (33, 156, 222)
+# Each slope of its roof: its colour, and the colour of the streak of light
+ROOF_BLUE_LIT = ((118, 220, 250), (238, 252, 255))
+ROOF_BLUE_SHADE = ((70, 200, 247), (164, 232, 252))
+# The streak: how far along the roof it is (as a share of its length) and
+# how wide (pixels), and the way each slope runs down from the ridge as the
+# picture shows it, which the streak follows
+STREAK_AT, STREAK_WIDE = 0.4, 15
+FALL_LIT, FALL_SHADE = (-0.735, 0.678), (0.91, -0.41)
 
 # --- the forklift in the card picture ------------------------------------
 
@@ -278,7 +295,8 @@ def lift_warehouse(a):
     def turned(layer):
         return np.roll(layer[:, ::-1], MIRROR - (layer.shape[1] - 1), axis=1)
 
-    img = Image.fromarray(turned(out))
+    there = turned(out)
+    img = Image.fromarray(metallic(there) if METALLIC else there)
     # The lettering, moved to where its wall now is and sheared to run down
     # it (its uprights stay upright)
     xs = np.where(hole.any(axis=0))[0]
@@ -294,6 +312,99 @@ def lift_warehouse(a):
         )
     )
     return img
+
+
+# --- in metallic blue ------------------------------------------------------
+
+
+def metallic(layer):
+    """The warehouse (alone on its layer, already turned, before its
+    lettering goes back on) painted the blue of the trucks' boxes.
+
+    Its walls and the two slopes of its roof are flat colours, and each gets
+    a new one: for the roof one that changes across it, with a streak of
+    light. A pixel on an edge between two flat colours is part one and part
+    the other, and stays the same parts of whatever those two are now. Its
+    windows, door and vents are left as they are."""
+    rgb = layer[..., :3].astype(float)
+    there = layer[..., 3] > 0
+    h, w = there.shape
+    ys, xs = np.mgrid[0:h, 0:w]
+
+    # The flat colours in it, most common first
+    found, counts = np.unique(layer[there][:, :3], axis=0, return_counts=True)
+    flat = [tuple(int(v) for v in c) for c in found[counts >= 12]]
+    which = np.full((h, w), -1)
+    for i, colour in enumerate(flat):
+        which[there & (layer[..., :3] == colour).all(axis=-1)] = i
+
+    # The ridge: where the roof's two slopes meet. The streak is measured
+    # along it, from its far end.
+    lit, shade = flat.index(ROOF_LIT), flat.index(ROOF_SHADE)
+    ridge = (which == lit) & (
+        np.roll(which, 1, 0) == shade
+    ) | (which == lit) & (np.roll(which, 2, 0) == shade)
+    ry, rx = np.where(ridge)
+    along = np.array([ISO_X, ISO_Y]) / np.hypot(ISO_X, ISO_Y)
+    start = np.array([rx.min(), ry[rx.argmin()]], float)
+    length = (np.array([rx.max(), ry[rx.argmax()]]) - start) @ along
+
+    def streaked(colours, fall):
+        """A slope's new colour at every pixel: how far along the ridge the
+        pixel is, going back up the slope to it, decides how much of the
+        streak it has."""
+        base, streak = np.array(colours[0], float), np.array(colours[1], float)
+        # (x, y) = start + u * along + v * fall
+        det = along[0] * fall[1] - along[1] * fall[0]
+        u = ((xs - start[0]) * fall[1] - (ys - start[1]) * fall[0]) / det
+        off = u - STREAK_AT * length
+        glow = np.exp(-((off / STREAK_WIDE) ** 2)) + 0.3 * np.exp(-(((off - 2.4 * STREAK_WIDE) / (1.7 * STREAK_WIDE)) ** 2))
+        return base + (streak - base) * np.clip(glow, 0, 1)[..., None]
+
+    # The corner the two walls meet at: the lowest point of them
+    walls = which == flat.index(WALL)
+    wy, wx = np.where(walls)
+    corner = wx[wy.argmax()]
+    wall = np.where((xs < corner)[..., None], WALL_BLUE, WALL_BLUE_SHADE).astype(float)
+
+    # How much each flat colour changes by, at every pixel (most don't)
+    changes = {
+        flat.index(WALL): wall - WALL,
+        lit: streaked(ROOF_BLUE_LIT, np.array(FALL_LIT)) - ROOF_LIT,
+        shade: streaked(ROOF_BLUE_SHADE, np.array(FALL_SHADE)) - ROOF_SHADE,
+    }
+
+    def change(i, y, x):
+        return changes[i][y, x] if i in changes else 0.0
+
+    out = rgb.copy()
+    for i in changes:
+        out[which == i] += changes[i][which == i]
+    # The edges: each pixel as the two flat colours near it that it lies
+    # between, in the parts it is of each
+    for y, x in zip(*np.where(there & (which < 0))):
+        near = which[max(0, y - 2) : y + 3, max(0, x - 2) : x + 3]
+        near = [i for i in np.unique(near) if i >= 0]
+        if not near:
+            continue
+        best = None
+        for a in near:
+            for b in near:
+                if a == b:
+                    continue
+                step = np.array(flat[b], float) - flat[a]
+                part = np.clip(((rgb[y, x] - flat[a]) * step).sum() / (step**2).sum(), 0, 1)
+                miss = np.abs(rgb[y, x] - (flat[a] + part * step)).max()
+                if best is None or miss < best[0]:
+                    best = (miss, a, b, part)
+        if best is None:
+            out[y, x] = rgb[y, x] + change(near[0], y, x)
+        else:
+            _, a, b, part = best
+            out[y, x] = rgb[y, x] + (1 - part) * change(a, y, x) + part * change(b, y, x)
+    painted = layer.copy()
+    painted[..., :3] = np.clip(np.round(out), 0, 255).astype(np.uint8)
+    return painted
 
 
 # --- the forklift ---------------------------------------------------------

@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import HeaderNav from "@/components/header-nav";
 import CaptchaGate, { CaptchaLocked } from "@/components/captcha-gate";
 import { CAPTCHA_ENABLED } from "@/components/turnstile-widget";
-import { ArrowRight, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import {
   FormSection,
   JoinedSelect,
   Required,
   SelectField,
+  StepActions,
+  StepTrail,
   addButtonClass,
   checkboxClass,
   fieldClass,
@@ -18,10 +20,10 @@ import {
   joinedInputClass,
   labelClass,
   removeButtonClass,
-  submitButtonClass,
   switchTrackClass,
   unitCardClass,
 } from "@/components/form-fields";
+import { useFormSteps } from "@/hooks/use-form-steps";
 
 interface Contact {
   id: string;
@@ -533,8 +535,21 @@ export default function AccountFormPage() {
     );
   };
 
+  // The form is a wizard: one step on screen at a time, with a breadcrumb
+  // trail above it
+  const steps = useFormSteps([
+    "Company",
+    "Address",
+    "Billing",
+    "Contacts",
+    "Terms",
+  ]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // Continue submits the form too; only the last step actually sends
+    if (!steps.advance()) return;
+
     console.log("Account Form Submission:", {
       ...formData,
       contacts,
@@ -577,12 +592,18 @@ export default function AccountFormPage() {
               />
             )}
 
-            {/* No panel behind the form: the steps sit on the page
-                background, split by navy rules like the contact page. */}
+            {/* No panel behind the form: the step sits on the page
+                background, between navy rules like the contact page. */}
             <CaptchaLocked unlocked={isHuman}>
-              <form onSubmit={handleSubmit} className="space-y-10 md:space-y-12">
+              <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="space-y-10 md:space-y-12"
+              >
+                <StepTrail label="Account setup progress" {...steps.trailProps} />
+
                 <FormSection
-                  step={1}
+                  {...steps.stepProps(0)}
                   title="Company Information"
                   description="The basics about your business."
                 >
@@ -696,7 +717,7 @@ export default function AccountFormPage() {
                 </FormSection>
 
                 <FormSection
-                  step={2}
+                  {...steps.stepProps(1)}
                   title="Company Address"
                   description="Where your business is registered."
                 >
@@ -805,7 +826,7 @@ export default function AccountFormPage() {
                 </FormSection>
 
                 <FormSection
-                  step={3}
+                  {...steps.stepProps(2)}
                   title="Business and Billing"
                   description="Billing, tax and customs details. The fields shown depend on your country."
                 >
@@ -1087,7 +1108,7 @@ export default function AccountFormPage() {
                 </FormSection>
 
                 <FormSection
-                  step={4}
+                  {...steps.stepProps(3)}
                   title="Contacts"
                   description="Who we should speak to about shipping, billing and operations."
                 >
@@ -1206,7 +1227,7 @@ export default function AccountFormPage() {
                 </FormSection>
 
                 <FormSection
-                  step={5}
+                  {...steps.stepProps(4)}
                   title="Terms and Conditions"
                   description="Review and sign to send your account request."
                 >
@@ -1248,12 +1269,10 @@ export default function AccountFormPage() {
                   </div>
                 </FormSection>
 
-                <div className="flex border-t border-[#1F447B] pt-8 sm:justify-end">
-                  <button type="submit" className={submitButtonClass}>
-                    Submit Account Request
-                    <ArrowRight className="h-5 w-5" aria-hidden />
-                  </button>
-                </div>
+                <StepActions
+                  {...steps.actionProps}
+                  submitLabel="Submit Account Request"
+                />
               </form>
             </CaptchaLocked>
           </div>

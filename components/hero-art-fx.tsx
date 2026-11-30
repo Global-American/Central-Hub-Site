@@ -24,8 +24,9 @@ export type ArtSprite = {
   y: number;
   w: number;
   h: number;
-  /** sail: rock on the water, drive: road bumps, fly: hover */
-  motion: "sail" | "drive" | "fly";
+  /** sail: rock on the water, drive: road bumps, fly: hover, land: comes
+      down on to the ground and stays there (with a trip: see `roll`) */
+  motion: "sail" | "drive" | "fly" | "land";
   /** Where it glides in from when the slide comes in, in % of the artwork's
       width (along its heading, so it pulls into place) */
   from: [number, number];
@@ -43,10 +44,15 @@ export type ArtSprite = {
       reaches the first x, all there by the second (artwork pixels, heading
       left) */
   emerge?: [number, number];
-  /** It comes in from far off (a trip with a `curve` only): this many times
-      its size at the start (0.2 is a fifth), staying small for most of the
-      way and growing as it comes in to its place */
+  /** It comes in from far off (a trip with a `curve`, or a landing): this
+      many times its size at the start (0.2 is a fifth), staying small for
+      most of the way and growing as it comes in to its place */
   far?: number;
+  /** A landing (motion "land", with a trip): it comes down from `from`,
+      which is straight behind it and as high over the ground as it is above
+      the line of its heading, touches down this far short of its place
+      (artwork pixels along the ground) and rolls the rest */
+  roll?: number;
 };
 
 export type ArtFx = {
@@ -162,6 +168,61 @@ function tripKeyframes(s: ArtSprite, W: number): string {
   return `@keyframes ${tripName(s)}{${frames.join("")}}`;
 }
 
+// A landing, as keyframes. The plane comes down a glide path from behind, back
+// along the way it faces, quick at first and slowing all the way in: nose a
+// little down, growing as it nears, then nose up as it levels off over the
+// pad, down on to it, and rolling on to its place as its nose comes down.
+// Its shadow is on the ground straight under it the whole way, faint and soft
+// from high up, so the two meet as it touches down. (The shadow is the
+// plane's own picture's, so it is turned and sized with it: the keyframes
+// allow for that. Where it ends up is also in globals.css, for when nothing
+// moves.)
+// Only + - * / and square roots here too.
+const LAND_STEPS = 40;
+const LAND_DIVE = 5; // degrees nose down on the way, and up as it levels off
+const LAND_FLARE = 4;
+const LAND_SHADOW = { drop: 0.35, blur: 0.45, dark: 0.45 }; // on the ground: cqw, cqw, opacity
+
+function landKeyframes(s: ArtSprite, W: number): string {
+  // How far back it starts (across the picture), and how high over the ground
+  const back = (s.from[0] / 100) * W;
+  const high = -(s.from[1] / 100) * W - ISO * back;
+  // Where it touches down, and how far short of that it starts to level off
+  const run = (s.roll ?? 0) / Math.sqrt(1 + ISO * ISO) || 1;
+  const air = back - run;
+  const steep = (high * (air + run)) / (air * air);
+  const far = s.far ?? 1;
+  const cqw = (v: number) => `${((100 * v) / W).toFixed(2)}cqw`;
+  const frames = [];
+  for (let step = 0; step <= LAND_STEPS; step++) {
+    const time = step / LAND_STEPS;
+    const x = back * (1 - time) ** 2;
+    const u = Math.max(0, x - run); // still to go in the air
+    const up = (steep * u * u) / (u + run);
+    const near = 1 - u / air;
+    const size = far + (1 - far) * near * Math.sqrt(near);
+    // Nose up most as it touches down, and level again by the time it stops
+    const off = (x - run) / run;
+    const flare = (LAND_FLARE / (1 + off * off) ** 2) * (x / (x + 0.15 * run));
+    const pitch = flare - LAND_DIVE * Math.min(1, u / (3 * run));
+    // The shadow, straight down the page from the plane, as the plane's own
+    // (turned, resized) picture has to be told it
+    const turn = pitch * 0.0174533;
+    const drop = up + (LAND_SHADOW.drop / 100) * W;
+    const height = up / (high || 1);
+    frames.push(
+      `${((100 * step) / LAND_STEPS).toFixed(2)}%{opacity:${Math.min(1, time / 0.12).toFixed(2)};` +
+        `transform:translate(${cqw(x)},${cqw(-ISO * x - up)}) rotate(${pitch.toFixed(2)}deg)` +
+        (s.far ? ` scale(${size.toFixed(3)})` : "") +
+        `;filter:drop-shadow(${cqw((drop * turn * (1 - (turn * turn) / 6)) / size)} ` +
+        `${cqw((drop * (1 - (turn * turn) / 2)) / size)} ` +
+        `${((LAND_SHADOW.blur + 1.6 * height) / size).toFixed(2)}cqw ` +
+        `rgb(3 24 66 / ${(LAND_SHADOW.dark * (1 - 0.75 * height)).toFixed(2)}))}`
+    );
+  }
+  return `@keyframes ${tripName(s)}{${frames.join("")}}`;
+}
+
 // A vehicle behind the cover: hidden where the cover's piece of the artwork
 // is, and to the right of where it comes into view
 const emergeMask = (cover: string, [from, to]: [number, number], W: number): CSSProperties => {
@@ -188,7 +249,10 @@ export default function HeroArtFx({
 }) {
   const { width: W, height: H } = fx;
   const maskId = useId();
-  const curved = fx.sprites?.filter((s) => s.trip && s.curve) ?? [];
+  // The trips that bring keyframes of their own: the curved ones and landings
+  const landing = (s: ArtSprite) => Boolean(s.trip && s.motion === "land");
+  const curved = fx.sprites?.filter((s) => s.trip && s.curve && !landing(s)) ?? [];
+  const landings = fx.sprites?.filter(landing) ?? [];
   // When the last vehicle on a trip is in its place. The gloss is cut to the
   // finished picture, so until then it would light vehicles that aren't there.
   const settled = Math.max(
@@ -212,7 +276,7 @@ export default function HeroArtFx({
           "--delay": `${s.delay ?? 0}s`,
           ...(s.trip ? { "--trip": `${s.trip}s` } : null),
           // The curve's keyframes carry their own pacing
-          ...(s.trip && s.curve
+          ...((s.trip && s.curve) || landing(s)
             ? { "--trip-path": tripName(s), "--trip-ease": "linear" }
             : null),
         } as CSSProperties
@@ -313,10 +377,12 @@ export default function HeroArtFx({
       )}
 
       {/* Vehicles, each moving on its own */}
-      {curved.length > 0 && (
+      {curved.length + landings.length > 0 && (
         <style
           dangerouslySetInnerHTML={{
-            __html: curved.map((s) => tripKeyframes(s, W)).join(""),
+            __html:
+              curved.map((s) => tripKeyframes(s, W)).join("") +
+              landings.map((s) => landKeyframes(s, W)).join(""),
           }}
         />
       )}
