@@ -1153,7 +1153,8 @@ select:not([multiple]):not([size]):not(.appearance-none) {
 .hero-art[data-active="true"] .hero-drop {
   animation: hero-loop-drop var(--round) linear infinite both;
 }
-/* The phone's two faces turn about the middle of its face (--axis) */
+/* The phone's two faces turn about the middle of its face (--axis). Their
+   keyframes are each slide's own, by name (--phone-order, --phone-delivered) */
 .hero-phone-order,
 .hero-phone-delivered {
   transform-origin: var(--axis) 50%;
@@ -1162,10 +1163,10 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   transform: scaleX(0);
 }
 .hero-art[data-active="true"] .hero-phone-order {
-  animation: hero-loop-phone-order var(--round) linear infinite both;
+  animation: var(--phone-order) var(--round) linear infinite both;
 }
 .hero-art[data-active="true"] .hero-phone-delivered {
-  animation: hero-loop-phone-delivered var(--round) linear infinite both;
+  animation: var(--phone-delivered) var(--round) linear infinite both;
 }
 
 /* Gloss sweeping across the picture now and then */

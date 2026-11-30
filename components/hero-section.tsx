@@ -22,6 +22,9 @@ import freightTruck from "@/public/hero-variation-smart/fx/freight-truck.png";
 // artwork's (scripts/build-hero-plane.py)
 import freightPlane from "@/public/hero-variation-smart/fx/freight-plane-right.png";
 import returnBase from "@/public/hero-variation-smart/fx/return-base.png";
+import returnPhoneBooked from "@/public/hero-variation-smart/fx/return-phone-booked.png";
+import returnPhoneReceived from "@/public/hero-variation-smart/fx/return-phone-received.png";
+import returnHand from "@/public/hero-variation-smart/fx/return-hand.png";
 import fulfilBase from "@/public/hero-variation-smart/fx/fulfil-base.png";
 import fulfilTruck from "@/public/hero-variation-smart/fx/fulfil-truck.png";
 import fulfilTrolley from "@/public/hero-variation-smart/fx/fulfil-trolley.png";
@@ -183,20 +186,22 @@ const fulfilFx: ArtFx = {
   },
 };
 
-// Returns has the same round, as light alone: it sets off from the scanner
-// (bottom left) and goes to the truck (bottom right), the warehouse (top
-// right) and the returns desk (top left), and round again without a break.
-// That is the other way round from Fulfillment's: things coming back. The
-// ring passes through the middle of all four pads. (The artwork has the
-// truck, the warehouse and the desk in other places: scripts/hero_stations.py
-// moves them to these.)
+// Returns has the same round, as light alone, and the other way round from
+// Fulfillment's: things coming back. A return is booked on the phone (bottom
+// left), and the light goes from there to the truck (bottom right), the
+// warehouse (top right) and the returns desk (top left), and back to the
+// phone, which turns over to say RETURN RECEIVED until the next round. The
+// ring passes through the middle of all four pads. The stations are not
+// where the artwork has them, and the phone, the man at it and the hand in
+// front of it come from Fulfillment's picture: scripts/hero_stations.py,
+// and build-hero-fx.py prints their boxes.
 const returnFx: ArtFx = {
   ...hubFx("return", 743),
   loop: {
     x: 716,
     y: 546.5,
     rx: 607,
-    // (it sets off from the scanner, bottom left)
+    // (it sets off from the phone, bottom left)
     stops: [
       [277.5, 789.5],
       [1155.5, 791.5],
@@ -204,6 +209,10 @@ const returnFx: ArtFx = {
       [278.5, 302.5],
     ],
     pad: [180, 18],
+    receipt: {
+      phone: { src: returnPhoneBooked.src, delivered: returnPhoneReceived.src, x: 322, y: 529, w: 124, h: 278, axis: 0.452 },
+      hand: { src: returnHand.src, x: 327, y: 675, w: 23, h: 40 },
+    },
   },
 };
 

@@ -13,10 +13,13 @@ Writes public/hero-variation-smart/fx/ (see components/hero-art-fx.tsx):
                           Fulfillment a circuit board in place of the cog
                           (hero_circuit_board.py). Returns' truck has the
                           front of its box filled in (the artwork leaves it
-                          see-through over the cab), and three of its
-                          stations trade places: the truck goes bottom
-                          right, the warehouse top right and the desk top
-                          left (hero_stations.py). Fulfillment also gets the
+                          see-through over the cab), and its stations
+                          are changed round: the desk goes top left, the
+                          warehouse top right, the truck bottom right
+                          (turned to face the other way), and bottom left
+                          Fulfillment's man at his phone takes the
+                          scanner's place (hero_stations.py). Fulfillment
+                          also gets the
                           man placing an order on a phone from its card
                           picture, in place of the worker and the tall phone
                           on its bottom right station (hero_order_phone.py),
@@ -34,6 +37,10 @@ Writes public/hero-variation-smart/fx/ (see components/hero-art-fx.tsx):
                           PLACED (phone-order) and PARCEL DELIVERED
                           (phone-delivered), the hand in front of it, and
                           the parcel
+  return-<part>.png       the phone on Returns' bottom left station
+                          (hero_stations.py): saying RETURN BOOKED
+                          (phone-booked) and RETURN RECEIVED
+                          (phone-received), and the hand in front of it
   <slide>-<vehicle>.png   each vehicle on its own, cropped to its box
                           (Shipping's plane with the pad it stood on taken
                           out of its edges: hero_landing_pad.py)
@@ -64,7 +71,7 @@ from hero_landing_pad import lift_plane
 from hero_order_phone import swap_worker
 from hero_packing_station import swap_desk
 from hero_projector import swap_hub
-from hero_stations import move_stations
+from hero_stations import arrange
 from hero_warehouse import swap_yard
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "public", "hero-variation-smart")
@@ -265,6 +272,15 @@ def main():
     # in a colour that tells them from the cog, so it finds them for both.
     hubs = {"return": (743, 570), "fulfil": (731, 570)}  # middle of the diamonds
     real, keep = find_traces(load("fulfil-it-smart-no-globe.png"), hubs["fulfil"])
+    # Fulfillment's truck and its phone are pictures of their own, for the
+    # delivery (hero_delivery.py), and its artwork is left without them. That
+    # is worked out before either picture: Returns has the station the phone
+    # stands on too (hero_stations.py)
+    ordered = load("fulfil-it-smart-no-globe.png")
+    card = np.array(Image.open(os.path.join(CARDS, "fulfill-itsmart.png")).convert("RGBA"))
+    delivery = take_delivery(
+        swap_worker(ordered, card, phone=False), ordered, swap_worker(ordered, card)
+    )
     for key, centre in hubs.items():
         print(key)
         shift = centre[0] - hubs["fulfil"][0]
@@ -274,15 +290,12 @@ def main():
         if key == "return":
             # The front of its truck's box, which the artwork leaves open
             art = fill_box_front(art, RETURN_TRUCK)
-            # ... and then its truck, its warehouse and its desk change places
-            art, station = move_stations(art)
+            # ... and then its stations are changed round, and the man at
+            # his phone takes the scanner's place: the phone is a picture of
+            # its own here too
+            art, station, parts = arrange(art, ordered, delivery[0], delivery[1]["hand"])
         if key == "fulfil":
-            card = np.array(Image.open(os.path.join(CARDS, "fulfill-itsmart.png")).convert("RGBA"))
-            # Its truck and its phone are pictures of their own, for the
-            # delivery (hero_delivery.py): the artwork is left without them
-            bare, parts = take_delivery(
-                swap_worker(art, card, phone=False), art, swap_worker(art, card)
-            )
+            bare, parts = delivery
             art, station = swap_desk(bare)
             art, yard = swap_yard(art, card)
             station |= yard
@@ -297,7 +310,7 @@ def main():
         for name, (part, (x, y)) in parts.items():
             save_png(part, f"{key}-{name}.png")
             print(f"  {name}: x {x}, y {y}, w {part.shape[1]}, h {part.shape[0]}")
-            if name in ("phone-order", "trolley"):  # always there: the gloss is for them too
+            if name in ("phone-order", "phone-booked", "trolley"):  # always there: the gloss is for them too
                 whole.alpha_composite(Image.fromarray(part), (x, y))
         save_silhouette(np.array(whole), f"{key}-silhouette.webp")
         solid = a[..., 3] > 40

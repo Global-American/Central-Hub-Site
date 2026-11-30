@@ -16,7 +16,9 @@ import type { CSSProperties } from "react";
 // phone turns over to say PARCEL DELIVERED, and it all starts again.
 //
 // On the Returns slide it is only the light (no `parcel`, no `delivery`),
-// going round the four stations without a break, the other way.
+// going round the four stations the other way: from the phone a return is
+// booked on, all the way round and back to it, and then that phone turns
+// over to say RETURN RECEIVED (`receipt`).
 //
 // Every coordinate is in the artwork's own pixels, like the rest of the
 // animation layer (hero-art-fx.tsx). The pictures are cut from the artwork
@@ -64,6 +66,14 @@ export type ArtLoop = {
     /** What is in front of the phone and stays there while it turns */
     hand?: ArtPart;
   };
+  /** Or, with no delivery: the light goes all the way round, and when it is
+      back at the first station that station's phone turns over to say so
+      (the phone as it is while the round is on, the same phone saying the
+      round is done, the line it turns about, and what is in front of it) */
+  receipt?: {
+    phone: ArtPart & { delivered: string; axis: number };
+    hand?: ArtPart;
+  };
 };
 
 // Height of a circle on the artwork's isometric ground plane, as a share of its width
@@ -90,6 +100,11 @@ const FLIP = 0.6;
 const SHOWN = 5.0;
 const HOME = 0.9;
 const DELIVERY = SHOWN + FLIP;
+// A receipt, counted from when the light is back at the first station: the
+// phone starts to turn over (WAIT), and the round goes on for RECEIPT
+// seconds, at the end of which it has turned back
+const WAIT = 0.1;
+const RECEIPT = 3.4;
 // How far the truck drives (artwork pixels: enough to be off the page, not
 // only the picture), how high the parcel's hop to the phone takes it, how
 // far it swings out to the right on the way, and how much bigger it is shown
@@ -103,7 +118,25 @@ const BIGGER = 1.25;
 function timing(loop: ArtLoop) {
   const legs = loop.delivery ? loop.stops.length - 1 : loop.stops.length;
   const handover = legs * STEP;
-  return { legs, handover, round: handover + (loop.delivery ? DELIVERY : 0) };
+  const after = loop.delivery ? DELIVERY : loop.receipt ? RECEIPT : 0;
+  return { legs, handover, round: handover + after };
+}
+
+/** The phone's turn: when it starts to turn over and when to turn back, and
+    what the keyframes of its two faces are called (each slide's own, like
+    the light's: --phone-order and --phone-delivered) */
+function phoneTurn(loop: ArtLoop) {
+  if (!loop.delivery && !loop.receipt) return null;
+  const { handover, round } = timing(loop);
+  // (after a delivery, once the parcel is in behind it)
+  const over = handover + (loop.delivery ? DROP[3] + 0.1 : WAIT);
+  const key = `${Math.round(over * 10)}-${Math.round(round * 10)}`;
+  return {
+    over,
+    back: round - FLIP,
+    order: `hero-loop-phone-order-${key}`,
+    delivered: `hero-loop-phone-delivered-${key}`,
+  };
 }
 
 /** What the light's keyframes are called. They are written in % of a round,
@@ -302,18 +335,20 @@ function loopKeyframes(loop: ArtLoop, W: number): string {
     }
     hop.push(`${at(gone)},100%${spot(to, 0)}`);
     out.push(`@keyframes hero-loop-drop{${hop.join("")}}`);
+  }
 
-    // The phone turns over once the parcel is in, and back as the round
-    // ends: one face closes edge-on, then the other opens
-    const over = gone + 0.1;
-    const turns = handover + SHOWN;
+  // The phone turns over once the parcel is in (or the light is back), and
+  // back as the round ends: one face closes edge-on, then the other opens
+  const turn = phoneTurn(loop);
+  if (turn) {
+    const { over, back: turns } = turn;
     const closing = "animation-timing-function:cubic-bezier(0.5,0,0.9,0.4)";
     const opening = "animation-timing-function:cubic-bezier(0.1,0.6,0.4,1)";
     out.push(
-      `@keyframes hero-loop-phone-order{0%{transform:scaleX(1)}${at(over)}{transform:scaleX(1);${closing}}` +
+      `@keyframes ${turn.order}{0%{transform:scaleX(1)}${at(over)}{transform:scaleX(1);${closing}}` +
         `${at(over + FLIP / 2)}{transform:scaleX(0)}${at(turns + FLIP / 2)}{transform:scaleX(0);${opening}}` +
         `100%{transform:scaleX(1)}}`,
-      `@keyframes hero-loop-phone-delivered{0%{transform:scaleX(0)}${at(over + FLIP / 2)}{transform:scaleX(0);${opening}}` +
+      `@keyframes ${turn.delivered}{0%{transform:scaleX(0)}${at(over + FLIP / 2)}{transform:scaleX(0);${opening}}` +
         `${at(over + FLIP)}{transform:scaleX(1)}${at(turns)}{transform:scaleX(1);${closing}}` +
         `${at(turns + FLIP / 2)},100%{transform:scaleX(0)}}`
     );
@@ -359,9 +394,10 @@ export function HeroArtUnder({
     preserveAspectRatio: "none",
   };
   // When each pad lights up: as the round reaches it, and the first once
-  // more when the parcel has got to it from the truck
+  // more when the parcel has got to it from the truck (or the light is back)
   const lit = loop.stops.map((stop, i) => ({ stop, when: i * STEP }));
   if (loop.delivery) lit.push({ stop: loop.stops[0], when: handover + DROP[3] });
+  else if (loop.receipt) lit.push({ stop: loop.stops[0], when: handover });
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={vars}>
       <style dangerouslySetInnerHTML={{ __html: loopKeyframes(loop, W) }} />
@@ -463,7 +499,7 @@ function Part({
 /** The delivery's own pictures, over the artwork: the truck and what stands
     in front of it, the parcel that comes off the truck (which goes in behind
     the phone, so it comes before it), the phone's two faces, and what is in
-    front of the phone. */
+    front of the phone. With a receipt and no delivery, only the phone. */
 export function HeroArtDelivery({
   loop,
   width: W,
@@ -473,20 +509,29 @@ export function HeroArtDelivery({
   width: number;
   height: number;
 }) {
-  if (!loop.delivery) return null;
-  const { truck, front, phone, hand } = loop.delivery;
-  const parcel = loop.parcel;
+  const turn = phoneTurn(loop);
+  const turning = loop.delivery ?? loop.receipt;
+  if (!turn || !turning) return null;
+  const { phone, hand } = turning;
+  const { truck, front } = loop.delivery ?? {};
+  const parcel = loop.delivery && loop.parcel;
   const box = (part: ArtPart): CSSProperties => ({
     left: pct(part.x, W),
     top: pct(part.y, H),
     width: pct(part.w, W),
   });
-  const vars = { "--round": `${timing(loop).round}s` } as CSSProperties;
+  const vars = {
+    "--round": `${timing(loop).round}s`,
+    "--phone-order": turn.order,
+    "--phone-delivered": turn.delivered,
+  } as CSSProperties;
   return (
     <div className="absolute inset-0" style={vars}>
-      <div className="hero-truck absolute" style={box(truck)}>
-        <Part of={W} part={truck} className="block h-auto w-full" />
-      </div>
+      {truck && (
+        <div className="hero-truck absolute" style={box(truck)}>
+          <Part of={W} part={truck} className="block h-auto w-full" />
+        </div>
+      )}
       {front && (
         <div className="absolute" style={box(front)}>
           <Part of={W} part={front} className="block h-auto w-full" />
