@@ -10,7 +10,7 @@ const BILLING_API_BASE =
 
 const BILLING_BOOKING_DOCUMENTS_ENDPOINT =
   process.env.BILLING_BOOKING_DOCUMENTS_ENDPOINT ||
-  "/api/public/ship-it-smart/bookings/documents";
+  "/ga/1/api/public/ship-it-smart/bookings/documents";
 
 const BILLING_BOOKINGS_SECRET =
   process.env.BILLING_BOOKINGS_SECRET || process.env.BILLING_QUOTES_SECRET || "";

@@ -11,7 +11,8 @@ const BILLING_API_BASE =
   process.env.BILLING_API_BASE || DEFAULT_BILLING_API_BASE;
 
 const BILLING_BOOKINGS_ENDPOINT =
-  process.env.BILLING_BOOKINGS_ENDPOINT || "/api/public/ship-it-smart/bookings";
+  process.env.BILLING_BOOKINGS_ENDPOINT ||
+  "/ga/1/api/public/ship-it-smart/bookings";
 
 // Bookings share the quote ingest secret unless they are given their own
 const BILLING_BOOKINGS_SECRET =

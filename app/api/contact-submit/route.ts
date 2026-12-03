@@ -21,7 +21,8 @@ const BILLING_API_BASE =
   process.env.BILLING_API_BASE || DEFAULT_BILLING_API_BASE;
 
 const BILLING_CONTACT_ENDPOINT =
-  process.env.BILLING_CONTACT_ENDPOINT || "/api/public/ship-it-smart/contact";
+  process.env.BILLING_CONTACT_ENDPOINT ||
+  "/ga/1/api/public/ship-it-smart/contact";
 
 const BILLING_QUOTES_SECRET = process.env.BILLING_QUOTES_SECRET || "";
 
