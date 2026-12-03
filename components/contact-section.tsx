@@ -339,6 +339,7 @@ import {
 import Link from "next/link";
 import SocialLinks from "@/components/social-links";
 import CaptchaGate, { CaptchaLocked } from "@/components/captcha-gate";
+import { FormNotice, type FormNoticeContent } from "@/components/form-fields";
 import { CAPTCHA_ENABLED } from "@/components/turnstile-widget";
 import { COUNTRIES, findCountry } from "@/lib/countries";
 import { warehouseLocations } from "@/lib/warehouse-locations";
@@ -511,6 +512,8 @@ export default function ContactPage() {
   // The form stays locked until the visitor passes the captcha
   const [isHuman, setIsHuman] = useState(!CAPTCHA_ENABLED);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Confirmation or error shown in the page after a send
+  const [notice, setNotice] = useState<FormNoticeContent | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -594,6 +597,7 @@ export default function ContactPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setNotice(null);
     try {
       const isShipItSmartSelected =
         formData.selectedBrands.includes("shipitsmart");
@@ -650,10 +654,20 @@ export default function ContactPage() {
         selectedBrands: [],
         selectedShipItSmartServices: [],
       });
-      alert("Message sent successfully.");
+      setNotice({
+        tone: "success",
+        title: "Message sent",
+        message: (
+          <p>Thanks for getting in touch. We&apos;ll get back to you shortly.</p>
+        ),
+      });
     } catch (err) {
       console.error(err);
-      alert("There was an error sending your message. Please try again.");
+      setNotice({
+        tone: "error",
+        title: "We couldn't send your message",
+        message: <p>Something went wrong on our side. Please try again.</p>,
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -977,6 +991,13 @@ export default function ContactPage() {
                     placeholder="Tell us about your logistics needs, shipping volume, or any specific requirements..."
                   />
                 </div>
+
+                {notice && (
+                  <FormNotice
+                    notice={notice}
+                    onDismiss={() => setNotice(null)}
+                  />
+                )}
 
                 <div className="flex sm:justify-end">
                   <SimpleButton type="submit" disabled={isSubmitting} className="w-full sm:w-auto">

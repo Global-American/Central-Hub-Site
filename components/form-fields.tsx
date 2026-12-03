@@ -4,7 +4,9 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  CircleAlert,
   Loader2,
+  X,
   type LucideIcon,
 } from "lucide-react";
 
@@ -254,6 +256,70 @@ export function StepActions({
             <ArrowRight className="h-5 w-5" aria-hidden />
           </>
         )}
+      </button>
+    </div>
+  );
+}
+
+/** What a form reports back after it is sent (or fails to send) */
+export type FormNoticeContent = {
+  tone: "success" | "error";
+  title: string;
+  message?: React.ReactNode;
+};
+
+const noticeToneClass: Record<FormNoticeContent["tone"], string> = {
+  success: "border-[#1F447B]",
+  error: "border-[#E53935]",
+};
+
+const noticeIconClass: Record<FormNoticeContent["tone"], string> = {
+  success: "bg-[#1F447B]",
+  error: "bg-[#E53935]",
+};
+
+/** In-page confirmation or error for a form, in place of a browser alert.
+    Stays on screen until dismissed. Errors are announced straight away
+    (role="alert"); confirmations wait their turn (role="status"). */
+export function FormNotice({
+  notice,
+  onDismiss,
+  className = "",
+}: {
+  notice: FormNoticeContent;
+  onDismiss: () => void;
+  className?: string;
+}) {
+  const isError = notice.tone === "error";
+  const Icon = isError ? CircleAlert : Check;
+
+  return (
+    <div
+      role={isError ? "alert" : "status"}
+      className={`flex items-start gap-4 rounded-xl border-2 bg-white p-4 shadow-lg duration-300 animate-in fade-in slide-in-from-top-2 motion-reduce:animate-none sm:p-5 ${noticeToneClass[notice.tone]} ${className}`}
+    >
+      <span
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white ${noticeIconClass[notice.tone]}`}
+      >
+        <Icon className="h-5 w-5" strokeWidth={isError ? 2 : 3} aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1 pt-1">
+        <p className="text-base font-semibold leading-snug text-[#1F447B]">
+          {notice.title}
+        </p>
+        {notice.message && (
+          <div className="mt-1 space-y-2 text-sm leading-relaxed text-[#324A6D]">
+            {notice.message}
+          </div>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Dismiss"
+        className="-mr-1 -mt-1 shrink-0 rounded-md p-1.5 text-[#324A6D]/70 transition-colors hover:bg-[#EB993C]/10 hover:text-[#EB993C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EB993C]"
+      >
+        <X className="h-5 w-5" aria-hidden />
       </button>
     </div>
   );

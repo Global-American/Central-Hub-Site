@@ -312,52 +312,57 @@ const INDUSTRY_SECTORS = [
   "Toys and Educational",
 ];
 
+// What the form starts with, and goes back to once it has been sent
+const INITIAL_FORM_DATA = {
+  companyName: "",
+  otherLegalName: "",
+  industrySector: "",
+  website: "",
+  companyAddress: "",
+  addressLine2: "",
+  city: "",
+  stateRegion: "",
+  postalZipCode: "",
+  country: "United States",
+  billingAddressSameAsCompany: true,
+  natureOfBusiness: "",
+  billingCurrency: "USD",
+  vatNumber: "",
+  companyNumber: "",
+  expectedMonthlySpend: "",
+  expectedMonthlySpendCurrency: "USD",
+  knownShipper: "",
+  eori: "",
+  ioss: "",
+  pva: "",
+  danDda: "",
+  deferredPaymentSchemeNumber: "",
+  customsBondedImportAccount: "",
+  customsBondedTaxType: "None",
+  tsaKtn: "",
+  usFederalTaxClassification: "",
+  usIncomeTaxReturnName: "",
+  usBusinessDisregardedEntityName: "",
+  termsAccepted: false,
+  signature: "",
+};
+
+const INITIAL_CONTACTS: Contact[] = [
+  {
+    id: "1",
+    name: "",
+    contactType: "",
+    email: "",
+    phone: "",
+  },
+];
+
 export default function AccountFormPage() {
   // The form stays locked until the visitor passes the captcha
   const [isHuman, setIsHuman] = useState(!CAPTCHA_ENABLED);
-  const [formData, setFormData] = useState({
-    companyName: "",
-    otherLegalName: "",
-    industrySector: "",
-    website: "",
-    companyAddress: "",
-    addressLine2: "",
-    city: "",
-    stateRegion: "",
-    postalZipCode: "",
-    country: "United States",
-    billingAddressSameAsCompany: true,
-    natureOfBusiness: "",
-    billingCurrency: "USD",
-    vatNumber: "",
-    companyNumber: "",
-    expectedMonthlySpend: "",
-    expectedMonthlySpendCurrency: "USD",
-    knownShipper: "",
-    eori: "",
-    ioss: "",
-    pva: "",
-    danDda: "",
-    deferredPaymentSchemeNumber: "",
-    customsBondedImportAccount: "",
-    customsBondedTaxType: "None",
-    tsaKtn: "",
-    usFederalTaxClassification: "",
-    usIncomeTaxReturnName: "",
-    usBusinessDisregardedEntityName: "",
-    termsAccepted: false,
-    signature: "",
-  });
+  const [formData, setFormData] = useState(INITIAL_FORM_DATA);
 
-  const [contacts, setContacts] = useState<Contact[]>([
-    {
-      id: "1",
-      name: "",
-      contactType: "",
-      email: "",
-      phone: "",
-    },
-  ]);
+  const [contacts, setContacts] = useState<Contact[]>(INITIAL_CONTACTS);
 
   const [isHeaderVisible, setIsHeaderVisible] = useState(false);
   const headerRef = useRef<HTMLDivElement>(null);
@@ -554,6 +559,11 @@ export default function AccountFormPage() {
       ...formData,
       contacts,
     });
+
+    // Back to a blank form on step 1. The captcha stays passed.
+    setFormData(INITIAL_FORM_DATA);
+    setContacts(INITIAL_CONTACTS);
+    steps.reset();
   };
 
   const isUS = formData.country === "United States";

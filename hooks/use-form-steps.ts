@@ -116,6 +116,14 @@ export function useFormSteps(labels: string[]) {
     return true;
   };
 
+  /** Call once the form has been sent and its fields cleared: goes back to
+      the first step and locks the rest of the trail again. */
+  const reset = () => {
+    if (currentStep !== 0) afterStepChange.current = "focus";
+    setCurrentStep(0);
+    setFurthestStep(0);
+  };
+
   const trailSteps = labels.map((label, step) => {
     let state: StepState = "available";
     if (step === currentStep) state = "current";
@@ -126,6 +134,7 @@ export function useFormSteps(labels: string[]) {
 
   return {
     advance,
+    reset,
     /** Spread onto <StepTrail> */
     trailProps: { steps: trailSteps, onSelect: goToStep, navRef: trailRef },
     /** Spread onto the FormSection for the step at `index` (0-based) */

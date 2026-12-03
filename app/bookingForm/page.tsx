@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import {
   ChoiceCard,
+  FormNotice,
+  type FormNoticeContent,
   FormSection,
   JoinedSelect,
   OptionToggle,
@@ -34,6 +36,7 @@ import {
   unitCardClass,
 } from "@/components/form-fields";
 import { useFormSteps } from "@/hooks/use-form-steps";
+import { COUNTRIES, findCountry } from "@/lib/countries";
 
 interface Item {
   id: string;
@@ -58,56 +61,9 @@ interface Package {
   height: string;
 }
 
-const COUNTRY_OPTIONS = [
-  { code: "GB", name: "United Kingdom" },
-  { code: "US", name: "United States" },
-  { code: "CA", name: "Canada" },
-  { code: "AU", name: "Australia" },
-  { code: "DE", name: "Germany" },
-  { code: "FR", name: "France" },
-  { code: "IT", name: "Italy" },
-  { code: "ES", name: "Spain" },
-  { code: "NL", name: "Netherlands" },
-  { code: "BE", name: "Belgium" },
-  { code: "CH", name: "Switzerland" },
-  { code: "AT", name: "Austria" },
-  { code: "IE", name: "Ireland" },
-  { code: "DK", name: "Denmark" },
-  { code: "SE", name: "Sweden" },
-  { code: "NO", name: "Norway" },
-  { code: "FI", name: "Finland" },
-  { code: "PL", name: "Poland" },
-  { code: "CZ", name: "Czech Republic" },
-  { code: "HU", name: "Hungary" },
-];
-
-// Country calling codes used for phone number country dropdowns
-const COUNTRY_DIAL_CODES: Record<string, string> = {
-  US: "+1",
-  GB: "+44",
-  CA: "+1",
-  AU: "+61",
-  DE: "+49",
-  FR: "+33",
-  IT: "+39",
-  ES: "+34",
-  NL: "+31",
-  BE: "+32",
-  CH: "+41",
-  AT: "+43",
-  IE: "+353",
-  DK: "+45",
-  SE: "+46",
-  NO: "+47",
-  FI: "+358",
-  PL: "+48",
-  CZ: "+420",
-  HU: "+36",
-};
-
 const MEASUREMENT_OPTIONS = [
-  { value: "metric", label: "Metric (kg/cm)" },
   { value: "imperial", label: "Imperial (lbs/in)" },
+  { value: "metric", label: "Metric (kg/cm)" },
 ];
 
 // The three address blocks share one set of fields, keyed by prefix
@@ -116,7 +72,7 @@ type AddressSuffix =
   | "Company"
   | "ContactName"
   | "Phone"
-  | "PhoneCode"
+  | "PhoneCountry"
   | "Email"
   | "Address1"
   | "Address2"
@@ -169,122 +125,136 @@ const ADDRESS_PLACEHOLDERS: Record<
 };
 
 // Dial code plus number, or nothing when no number was typed, so a bare
-// dial code is never sent as a phone number
-const fullPhone = (dialCode: string, number: string) =>
-  number.trim() ? `${dialCode || ""}${number.trim()}` : "";
+// dial code is never sent as a phone number. The phone selects hold a
+// country, not a dial code: several countries share one (US and Canada are
+// both +1), so the code alone can't say which was picked.
+const fullPhone = (phoneCountry: string, number: string) => {
+  if (!number.trim()) return "";
+  const dialCode = (findCountry(phoneCountry)?.dial ?? "").replace(/\s/g, "");
+  return `${dialCode}${number.trim()}`;
+};
 
 const textareaClass =
   "w-full rounded-md border-2 border-[#1F447B] bg-white px-4 py-3 text-base text-[#324A6D] placeholder:text-[#324A6D]/40 transition-colors focus:border-[#EB993C] focus:outline-none";
 
 const totalTileClass = "rounded-xl border-2 p-4 sm:p-5";
 
+// What the form starts with, and goes back to once a booking has been sent
+const INITIAL_FORM_DATA = {
+  // Booking contact details
+  bookingName: "",
+  bookingPhone: "",
+  bookingEmail: "",
+  bookingPhoneCountry: "US",
+  // From address details
+  fromCountry: "US",
+  fromPostcode: "",
+  fromCompany: "",
+  fromContactName: "",
+  fromPhone: "",
+  fromPhoneCountry: "US",
+  fromEmail: "",
+  fromAddress1: "",
+  fromAddress2: "",
+  fromCity: "",
+  fromState: "",
+  fromEori: "",
+  fromVatEin: "",
+  // To address details
+  toCountry: "US",
+  toPostcode: "",
+  toCompany: "",
+  toContactName: "",
+  toPhone: "",
+  toPhoneCountry: "US",
+  toEmail: "",
+  toAddress1: "",
+  toAddress2: "",
+  toCity: "",
+  toState: "",
+  toEori: "",
+  toVatEin: "",
+  // Importer address details
+  importerIsDifferent: false,
+  importerCountry: "US",
+  importerPostcode: "",
+  importerCompany: "",
+  importerContactName: "",
+  importerPhone: "",
+  importerPhoneCountry: "US",
+  importerEmail: "",
+  importerAddress1: "",
+  importerAddress2: "",
+  importerCity: "",
+  importerState: "",
+  importerEori: "",
+  importerVatEin: "",
+  // Options
+  residentialAddress: false,
+  requestPickup: false,
+  dangerousGoods: false,
+  dangerousGoodsCategory: "",
+  requiresInsurance: false,
+  uploadDocuments: false,
+  emailNotifications: false,
+  insuranceValue: "",
+  insuranceCurrency: "USD",
+  measurementUnit: "imperial",
+  // Pickup details
+  pickupDate: "",
+  pickupTimeStart: "",
+  pickupTimeEnd: "",
+  pickupInstructions: "",
+  // References
+  customerReference: "",
+  customerReference2: "",
+  orderNumber: "",
+  invoiceNumber: "",
+};
+
+const INITIAL_PACKAGES: Package[] = [
+  {
+    id: "1",
+    quantity: "1",
+    packageType: "parcel",
+    weight: "",
+    length: "",
+    width: "",
+    height: "",
+  },
+];
+
+const INITIAL_ITEMS: Item[] = [
+  {
+    id: "item-1",
+    description: "",
+    commodityCode: "",
+    sku: "",
+    quantity: "1",
+    value: "",
+    currency: "USD",
+    weight: "",
+    countryOfOrigin: "US",
+    manufacturerDetails: "",
+  },
+];
+
 export default function BookingFormPage() {
   // The form stays locked until the visitor passes the captcha
   const [isHuman, setIsHuman] = useState(!CAPTCHA_ENABLED);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Confirmation or error shown in the page after a send
+  const [notice, setNotice] = useState<FormNoticeContent | null>(null);
 
-  const [formData, setFormData] = useState({
-    // Booking contact details
-    bookingName: "",
-    bookingPhone: "",
-    bookingEmail: "",
-    bookingPhoneCode: COUNTRY_DIAL_CODES["US"],
-    // From address details
-    fromCountry: "US",
-    fromPostcode: "",
-    fromCompany: "",
-    fromContactName: "",
-    fromPhone: "",
-    fromPhoneCode: COUNTRY_DIAL_CODES["US"],
-    fromEmail: "",
-    fromAddress1: "",
-    fromAddress2: "",
-    fromCity: "",
-    fromState: "",
-    fromEori: "",
-    fromVatEin: "",
-    // To address details
-    toCountry: "US",
-    toPostcode: "",
-    toCompany: "",
-    toContactName: "",
-    toPhone: "",
-    toPhoneCode: COUNTRY_DIAL_CODES["US"],
-    toEmail: "",
-    toAddress1: "",
-    toAddress2: "",
-    toCity: "",
-    toState: "",
-    toEori: "",
-    toVatEin: "",
-    // Importer address details
-    importerIsDifferent: false,
-    importerCountry: "US",
-    importerPostcode: "",
-    importerCompany: "",
-    importerContactName: "",
-    importerPhone: "",
-    importerPhoneCode: COUNTRY_DIAL_CODES["US"],
-    importerEmail: "",
-    importerAddress1: "",
-    importerAddress2: "",
-    importerCity: "",
-    importerState: "",
-    importerEori: "",
-    importerVatEin: "",
-    // Options
-    residentialAddress: false,
-    requestPickup: false,
-    dangerousGoods: false,
-    dangerousGoodsCategory: "",
-    requiresInsurance: false,
-    uploadDocuments: false,
-    emailNotifications: false,
-    insuranceValue: "",
-    insuranceCurrency: "USD",
-    measurementUnit: "metric",
-    // Pickup details
-    pickupDate: "",
-    pickupTimeStart: "",
-    pickupTimeEnd: "",
-    pickupInstructions: "",
-    // References
-    customerReference: "",
-    customerReference2: "",
-    orderNumber: "",
-    invoiceNumber: "",
-  });
+  const [formData, setFormData] = useState(INITIAL_FORM_DATA);
 
   // Package shipment type: 'cartons' or 'pallets'
   const [packageShipmentType, setPackageShipmentType] = useState<string>("");
 
-  const [packages, setPackages] = useState<Package[]>([
-    {
-      id: "1",
-      quantity: "1",
-      packageType: "parcel",
-      weight: "",
-      length: "",
-      width: "",
-      height: "",
-    },
-  ]);
+  const [packages, setPackages] = useState<Package[]>(INITIAL_PACKAGES);
 
   // Standalone items (not tied to packages)
-  const [items, setItems] = useState<Item[]>([
-    {
-      id: "item-1",
-      description: "",
-      commodityCode: "",
-      sku: "",
-      quantity: "1",
-      value: "",
-      currency: "USD",
-      weight: "",
-      countryOfOrigin: "US",
-      manufacturerDetails: "",
-    },
-  ]);
+  const [items, setItems] = useState<Item[]>(INITIAL_ITEMS);
 
   // Uploaded documents
   const [documents, setDocuments] = useState<File[]>([]);
@@ -344,34 +314,23 @@ export default function BookingFormPage() {
 
   // Keep phone country codes in sync with selected countries
   useEffect(() => {
-    setFormData((prev) => ({
-      ...prev,
-      fromPhoneCode: COUNTRY_DIAL_CODES[prev.fromCountry] || prev.fromPhoneCode,
-    }));
+    setFormData((prev) => ({ ...prev, fromPhoneCountry: prev.fromCountry }));
   }, [formData.fromCountry]);
 
   useEffect(() => {
-    setFormData((prev) => ({
-      ...prev,
-      toPhoneCode: COUNTRY_DIAL_CODES[prev.toCountry] || prev.toPhoneCode,
-    }));
+    setFormData((prev) => ({ ...prev, toPhoneCountry: prev.toCountry }));
   }, [formData.toCountry]);
 
   useEffect(() => {
     setFormData((prev) => ({
       ...prev,
-      importerPhoneCode:
-        COUNTRY_DIAL_CODES[prev.importerCountry] || prev.importerPhoneCode,
+      importerPhoneCountry: prev.importerCountry,
     }));
   }, [formData.importerCountry]);
 
   // Default booking contact phone code to match "From" country
   useEffect(() => {
-    setFormData((prev) => ({
-      ...prev,
-      bookingPhoneCode:
-        COUNTRY_DIAL_CODES[prev.fromCountry] || prev.bookingPhoneCode,
-    }));
+    setFormData((prev) => ({ ...prev, bookingPhoneCountry: prev.fromCountry }));
   }, [formData.fromCountry]);
 
   const handleInputChange = (
@@ -495,7 +454,7 @@ export default function BookingFormPage() {
     company: formData[addressKey(prefix, "Company")],
     contactName: formData[addressKey(prefix, "ContactName")],
     phone: fullPhone(
-      formData[addressKey(prefix, "PhoneCode")],
+      formData[addressKey(prefix, "PhoneCountry")],
       formData[addressKey(prefix, "Phone")],
     ),
     email: formData[addressKey(prefix, "Email")],
@@ -508,21 +467,38 @@ export default function BookingFormPage() {
     contactRef: "",
   });
 
+  // Back to a blank form on step 1, ready for another booking. The captcha
+  // stays passed.
+  const resetForm = () => {
+    setFormData(INITIAL_FORM_DATA);
+    setPackageShipmentType("");
+    setPackages(INITIAL_PACKAGES);
+    setItems(INITIAL_ITEMS);
+    setDocuments([]);
+    setNotifyEmails([""]);
+    steps.reset();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
+    setNotice(null);
     // Continue submits the form too; only the last step actually sends
     if (!steps.advance()) return;
 
     // Block submit if validation fails
     if (weightValidationError) {
-      alert(
-        `Cannot book shipment: total item weight (${totalItemWeight.toFixed(
-          2,
-        )} ${unitLabel}) exceeds total package weight (${totalPackageWeight.toFixed(
-          2,
-        )} ${unitLabel}). Adjust weights or add packages.`,
-      );
+      setNotice({
+        tone: "error",
+        title: "Item weight is more than the package weight",
+        message: (
+          <p>
+            Total item weight ({totalItemWeight.toFixed(2)} {unitLabel})
+            exceeds total package weight ({totalPackageWeight.toFixed(2)}{" "}
+            {unitLabel}). Adjust the weights or add packages.
+          </p>
+        ),
+      });
       return;
     }
     // Basic validation for pickup range
@@ -532,7 +508,11 @@ export default function BookingFormPage() {
         formData.pickupTimeEnd &&
         formData.pickupTimeStart >= formData.pickupTimeEnd
       ) {
-        alert("Pickup end time must be after start time");
+        setNotice({
+          tone: "error",
+          title: "Check your pickup times",
+          message: <p>The pickup end time must be after the start time.</p>,
+        });
         return;
       }
     }
@@ -540,7 +520,7 @@ export default function BookingFormPage() {
     const payload = {
       bookingContact: {
         name: formData.bookingName,
-        phone: fullPhone(formData.bookingPhoneCode, formData.bookingPhone),
+        phone: fullPhone(formData.bookingPhoneCountry, formData.bookingPhone),
         email: formData.bookingEmail,
       },
       from: addressPayload("from"),
@@ -616,7 +596,7 @@ export default function BookingFormPage() {
       let documentsNote = "";
       if (formData.uploadDocuments && documents.length > 0) {
         documentsNote =
-          "\n\nYour documents could not be attached automatically. Please send them to us by email, quoting your booking reference.";
+          "Your documents could not be attached automatically. Please send them to us by email, quoting your booking reference.";
         if (bookingData.upload_token) {
           try {
             const documentsForm = new FormData();
@@ -629,7 +609,7 @@ export default function BookingFormPage() {
               body: documentsForm,
             });
             if (documentsResponse.ok) {
-              documentsNote = `\n\n${documents.length} document${
+              documentsNote = `${documents.length} document${
                 documents.length !== 1 ? "s" : ""
               } attached to your booking.`;
             } else {
@@ -637,7 +617,7 @@ export default function BookingFormPage() {
                 .json()
                 .catch(() => null)) as { message?: string } | null;
               if (documentsError?.message) {
-                documentsNote = `\n\nYour documents could not be attached: ${documentsError.message} Please send them to us by email, quoting your booking reference.`;
+                documentsNote = `Your documents could not be attached: ${documentsError.message} Please send them to us by email, quoting your booking reference.`;
               }
             }
           } catch (documentsError) {
@@ -646,19 +626,41 @@ export default function BookingFormPage() {
         }
       }
 
-      alert(
-        (bookingReference
-          ? `Booking submitted successfully! Your reference is ${bookingReference}.`
-          : "Booking submitted successfully!") + documentsNote,
-      );
+      resetForm();
+      setNotice({
+        tone: "success",
+        title: "Booking submitted",
+        message: (
+          <>
+            <p>
+              {bookingReference ? (
+                <>
+                  Your booking reference is{" "}
+                  <strong className="font-semibold text-[#1F447B]">
+                    {bookingReference}
+                  </strong>
+                  .
+                </>
+              ) : (
+                "We've received your booking."
+              )}
+            </p>
+            {documentsNote && <p>{documentsNote}</p>}
+          </>
+        ),
+      });
     } catch (error) {
       console.error("Error submitting booking:", error);
       const reason = error instanceof Error ? error.message : "";
-      alert(
-        reason
-          ? `${reason}\n\nPlease try again.`
-          : "Failed to submit booking. Please try again.",
-      );
+      setNotice({
+        tone: "error",
+        title: "We couldn't submit your booking",
+        message: (
+          <p>
+            {reason ? `${reason.replace(/\.$/, "")}. ` : ""}Please try again.
+          </p>
+        ),
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -780,13 +782,15 @@ export default function BookingFormPage() {
           </label>
           <div className={joinedFieldClass}>
             <JoinedSelect
-              name={key("PhoneCode")}
+              name={key("PhoneCountry")}
               aria-label="Phone country code"
-              value={formData[key("PhoneCode")]}
+              value={formData[key("PhoneCountry")]}
               onChange={handleInputChange}
             >
-              {Object.entries(COUNTRY_DIAL_CODES).map(([iso, dial]) => (
-                <option key={iso} value={dial}>{`${iso} ${dial}`}</option>
+              {COUNTRIES.map((country) => (
+                <option key={country.code} value={country.code}>
+                  {country.code} {country.dial}
+                </option>
               ))}
             </JoinedSelect>
             <input
@@ -893,7 +897,7 @@ export default function BookingFormPage() {
             onChange={handleInputChange}
             required
           >
-            {COUNTRY_OPTIONS.map((country) => (
+            {COUNTRIES.map((country) => (
               <option key={country.code} value={country.code}>
                 {country.name}
               </option>
@@ -974,6 +978,13 @@ export default function BookingFormPage() {
               >
                 <StepTrail label="Booking progress" {...steps.trailProps} />
 
+                {notice?.tone === "success" && (
+                  <FormNotice
+                    notice={notice}
+                    onDismiss={() => setNotice(null)}
+                  />
+                )}
+
                 <FormSection
                   {...steps.stepProps(0)}
                   title="Booking Contact"
@@ -1000,19 +1011,16 @@ export default function BookingFormPage() {
                       </label>
                       <div className={joinedFieldClass}>
                         <JoinedSelect
-                          name="bookingPhoneCode"
+                          name="bookingPhoneCountry"
                           aria-label="Phone country code"
-                          value={formData.bookingPhoneCode}
+                          value={formData.bookingPhoneCountry}
                           onChange={handleInputChange}
                         >
-                          {Object.entries(COUNTRY_DIAL_CODES).map(
-                            ([iso, dial]) => (
-                              <option
-                                key={iso}
-                                value={dial}
-                              >{`${iso} ${dial}`}</option>
-                            ),
-                          )}
+                          {COUNTRIES.map((country) => (
+                            <option key={country.code} value={country.code}>
+                              {country.code} {country.dial}
+                            </option>
+                          ))}
                         </JoinedSelect>
                         <input
                           id="bookingPhone"
@@ -1446,7 +1454,7 @@ export default function BookingFormPage() {
                                 )
                               }
                             >
-                              {COUNTRY_OPTIONS.map((country) => (
+                              {COUNTRIES.map((country) => (
                                 <option key={country.code} value={country.code}>
                                   {country.name}
                                 </option>
@@ -1917,6 +1925,13 @@ export default function BookingFormPage() {
                     </div>
                   )}
                 </FormSection>
+
+                {notice?.tone === "error" && (
+                  <FormNotice
+                    notice={notice}
+                    onDismiss={() => setNotice(null)}
+                  />
+                )}
 
                 <StepActions
                   {...steps.actionProps}

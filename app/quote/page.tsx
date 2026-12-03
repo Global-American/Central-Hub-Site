@@ -19,6 +19,8 @@ import {
 } from "lucide-react";
 import {
   ChoiceCard,
+  FormNotice,
+  type FormNoticeContent,
   FormSection,
   JoinedSelect,
   OptionToggle,
@@ -36,6 +38,7 @@ import {
   unitCardClass,
 } from "@/components/form-fields";
 import { useFormSteps } from "@/hooks/use-form-steps";
+import { COUNTRIES, findCountry } from "@/lib/countries";
 
 interface Package {
   id: string;
@@ -60,39 +63,6 @@ type FreightType = "sea" | "air";
 type FreightCalculationMode = "unit_type" | "total_shipment";
 type SeaFreightLoadType = "fcl" | "lcl";
 
-const COUNTRY_OPTIONS = [
-  { code: "GB", name: "United Kingdom" },
-  { code: "US", name: "United States" },
-  { code: "CA", name: "Canada" },
-  { code: "AU", name: "Australia" },
-  { code: "DE", name: "Germany" },
-  { code: "FR", name: "France" },
-  { code: "IT", name: "Italy" },
-  { code: "ES", name: "Spain" },
-  { code: "NL", name: "Netherlands" },
-  { code: "BE", name: "Belgium" },
-  { code: "CH", name: "Switzerland" },
-  { code: "AT", name: "Austria" },
-  { code: "IE", name: "Ireland" },
-  { code: "DK", name: "Denmark" },
-  { code: "SE", name: "Sweden" },
-  { code: "NO", name: "Norway" },
-  { code: "FI", name: "Finland" },
-  { code: "PL", name: "Poland" },
-  { code: "CZ", name: "Czech Republic" },
-  { code: "HU", name: "Hungary" },
-];
-
-const PHONE_CODES = [
-  { code: "+1", label: "US +1" },
-  { code: "+44", label: "UK +44" },
-  { code: "+61", label: "AU +61" },
-  { code: "+49", label: "DE +49" },
-  { code: "+33", label: "FR +33" },
-  { code: "+39", label: "IT +39" },
-  { code: "+34", label: "ES +34" },
-];
-
 const ADDRESS_SIDES = [
   {
     title: "From",
@@ -109,8 +79,8 @@ const ADDRESS_SIDES = [
 ] as const;
 
 const MEASUREMENT_OPTIONS = [
-  { value: "metric", label: "Metric (kg/cm)" },
   { value: "imperial", label: "Imperial (lbs/in)" },
+  { value: "metric", label: "Metric (kg/cm)" },
 ];
 
 const CALCULATION_OPTIONS = [
@@ -121,41 +91,71 @@ const CALCULATION_OPTIONS = [
 const benefitIconClass =
   "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-2 border-[#1F447B] bg-white";
 
+// What the form starts with, and goes back to once a quote has been sent
+const INITIAL_FORM_DATA = {
+  contactName: "",
+  contactEmail: "",
+  // ISO country code: several countries share a dialling code (US and
+  // Canada are both +1), so the code alone can't say which was picked
+  contactPhoneCountry: "US",
+  contactPhoneNumber: "",
+  fromPostcode: "",
+  fromCountry: "US",
+  fromLocationType: "",
+  toPostcode: "",
+  toCountry: "US",
+  toLocationType: "",
+  residentialAddress: false,
+  requestPickup: false,
+  palletStackable: false,
+  dangerousGoods: false,
+  dangerousGoodsCategory: "",
+  requiresInsurance: false,
+  exportCustomsClearance: false,
+  importCustomsClearance: false,
+  airFreightServiceType: "",
+  seaFreightServiceType: "",
+  cargoReadyDate: "",
+  totalShipmentUnits: "",
+  totalShipmentVolume: "",
+  totalShipmentWeight: "",
+  insuranceValue: "",
+  insuranceCurrency: "USD",
+  measurementUnit: "imperial",
+};
+
+const INITIAL_PACKAGES: Package[] = [
+  {
+    id: "1",
+    quantity: "1",
+    packageType: "parcel",
+    palletType: "",
+    weight: "",
+    length: "",
+    width: "",
+    height: "",
+  },
+];
+
+const INITIAL_SEA_CONTAINERS: SeaContainer[] = [
+  {
+    id: "1",
+    containerType: "",
+    quantity: "1",
+    weightMt: "",
+  },
+];
+
 export default function QuotePage() {
   const QUOTE_SOURCE = "Global American";
 
   // The form stays locked until the visitor passes the captcha
   const [isHuman, setIsHuman] = useState(!CAPTCHA_ENABLED);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  // Confirmation or error shown in the page after a send
+  const [notice, setNotice] = useState<FormNoticeContent | null>(null);
 
-  const [formData, setFormData] = useState({
-    contactName: "",
-    contactEmail: "",
-    contactPhoneCountryCode: "+1",
-    contactPhoneNumber: "",
-    fromPostcode: "",
-    fromCountry: "US",
-    fromLocationType: "",
-    toPostcode: "",
-    toCountry: "US",
-    toLocationType: "",
-    residentialAddress: false,
-    requestPickup: false,
-    palletStackable: false,
-    dangerousGoods: false,
-    dangerousGoodsCategory: "",
-    requiresInsurance: false,
-    exportCustomsClearance: false,
-    importCustomsClearance: false,
-    airFreightServiceType: "",
-    seaFreightServiceType: "",
-    cargoReadyDate: "",
-    totalShipmentUnits: "",
-    totalShipmentVolume: "",
-    totalShipmentWeight: "",
-    insuranceValue: "",
-    insuranceCurrency: "USD",
-    measurementUnit: "metric",
-  });
+  const [formData, setFormData] = useState(INITIAL_FORM_DATA);
 
   const [shipmentMode, setShipmentMode] = useState<ShipmentMode>("parcel");
   const [freightType, setFreightType] = useState<FreightType>("sea");
@@ -166,26 +166,9 @@ export default function QuotePage() {
   const [packageShipmentType, setPackageShipmentType] =
     useState<string>("cartons");
 
-  const [packages, setPackages] = useState<Package[]>([
-    {
-      id: "1",
-      quantity: "1",
-      packageType: "parcel",
-      palletType: "",
-      weight: "",
-      length: "",
-      width: "",
-      height: "",
-    },
-  ]);
-  const [seaContainers, setSeaContainers] = useState<SeaContainer[]>([
-    {
-      id: "1",
-      containerType: "",
-      quantity: "1",
-      weightMt: "",
-    },
-  ]);
+  const [packages, setPackages] = useState<Package[]>(INITIAL_PACKAGES);
+  const [seaContainers, setSeaContainers] =
+    useState<SeaContainer[]>(INITIAL_SEA_CONTAINERS);
 
   const [isHeaderVisible, setIsHeaderVisible] = useState(false);
   const [isFormVisible, setIsFormVisible] = useState(false);
@@ -363,8 +346,24 @@ export default function QuotePage() {
   const weightUnit = formData.measurementUnit === "metric" ? "kg" : "lbs";
   const lengthUnit = formData.measurementUnit === "metric" ? "cm" : "in";
 
+  // Back to a blank form on step 1, ready for another quote. The captcha
+  // stays passed.
+  const resetForm = () => {
+    setFormData(INITIAL_FORM_DATA);
+    setShipmentMode("parcel");
+    setFreightType("sea");
+    setSeaFreightLoadType("lcl");
+    setFreightCalculationMode("unit_type");
+    setPackageShipmentType("cartons");
+    setPackages(INITIAL_PACKAGES);
+    setSeaContainers(INITIAL_SEA_CONTAINERS);
+    steps.reset();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    setNotice(null);
 
     // Continue submits the form too; only the last step actually sends
     if (!steps.advance()) return;
@@ -383,7 +382,8 @@ export default function QuotePage() {
       contact: {
         name: formData.contactName,
         email: formData.contactEmail,
-        phoneCountryCode: formData.contactPhoneCountryCode,
+        phoneCountryCode:
+          findCountry(formData.contactPhoneCountry)?.dial ?? "",
         phoneNumber: formData.contactPhoneNumber,
       },
       from: {
@@ -456,6 +456,7 @@ export default function QuotePage() {
       },
     };
 
+    setIsSubmitting(true);
     try {
       const response = await fetch("/api/quote-submit", {
         method: "POST",
@@ -493,18 +494,31 @@ export default function QuotePage() {
       });
 
       console.log("Quote request submitted successfully:", result);
-      alert("Quote request submitted successfully!");
-
-      // Optionally reset form or redirect
-      // window.location.href = '/quote/success';
+      resetForm();
+      setNotice({
+        tone: "success",
+        title: "Quote request sent",
+        message: (
+          <p>
+            We&apos;ve received your details and our team will be in touch
+            with your quote shortly.
+          </p>
+        ),
+      });
     } catch (error) {
       console.error("Error submitting quote request:", error);
       const reason = error instanceof Error ? error.message : "";
-      alert(
-        reason
-          ? `${reason}\n\nPlease try again.`
-          : "Failed to submit quote request. Please try again.",
-      );
+      setNotice({
+        tone: "error",
+        title: "We couldn't send your quote request",
+        message: (
+          <p>
+            {reason ? `${reason.replace(/\.$/, "")}. ` : ""}Please try again.
+          </p>
+        ),
+      });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -593,6 +607,13 @@ export default function QuotePage() {
                 >
                   <StepTrail label="Quote progress" {...steps.trailProps} />
 
+                  {notice?.tone === "success" && (
+                    <FormNotice
+                      notice={notice}
+                      onDismiss={() => setNotice(null)}
+                    />
+                  )}
+
                   <FormSection
                     {...steps.stepProps(0)}
                     title="Shipment Type"
@@ -643,15 +664,15 @@ export default function QuotePage() {
                         </label>
                         <div className={joinedFieldClass}>
                           <JoinedSelect
-                            name="contactPhoneCountryCode"
+                            name="contactPhoneCountry"
                             aria-label="Phone country code"
-                            value={formData.contactPhoneCountryCode}
+                            value={formData.contactPhoneCountry}
                             onChange={handleInputChange}
                             required
                           >
-                            {PHONE_CODES.map((phone) => (
-                              <option key={phone.code} value={phone.code}>
-                                {phone.label}
+                            {COUNTRIES.map((country) => (
+                              <option key={country.code} value={country.code}>
+                                {country.code} {country.dial}
                               </option>
                             ))}
                           </JoinedSelect>
@@ -707,7 +728,7 @@ export default function QuotePage() {
                               onChange={handleInputChange}
                               required
                             >
-                              {COUNTRY_OPTIONS.map((country) => (
+                              {COUNTRIES.map((country) => (
                                 <option key={country.code} value={country.code}>
                                   {country.name}
                                 </option>
@@ -1525,7 +1546,18 @@ export default function QuotePage() {
                     )}
                   </FormSection>
 
-                  <StepActions {...steps.actionProps} submitLabel="Get Quote" />
+                  {notice?.tone === "error" && (
+                    <FormNotice
+                      notice={notice}
+                      onDismiss={() => setNotice(null)}
+                    />
+                  )}
+
+                  <StepActions
+                    {...steps.actionProps}
+                    submitLabel="Get Quote"
+                    busyLabel={isSubmitting ? "Sending…" : undefined}
+                  />
                 </form>
               </CaptchaLocked>
             </div>
