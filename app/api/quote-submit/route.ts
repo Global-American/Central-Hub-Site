@@ -11,14 +11,14 @@ type QuotePayload = {
 const DEFAULT_BILLING_API_BASE =
   process.env.NODE_ENV === "development"
     ? "http://localhost:8090"
-    : "https://app.itsmartbilling.com";
+    : "https://itsmartbilling.com";
 
 const BILLING_API_BASE =
   process.env.BILLING_API_BASE || DEFAULT_BILLING_API_BASE;
 
 const BILLING_QUOTES_ENDPOINT =
   process.env.BILLING_QUOTES_ENDPOINT ||
-  "/ga/1/api/public/ship-it-smart/quotes";
+  "/ga/api/public/ship-it-smart/quotes";
 
 const BILLING_QUOTES_SECRET = process.env.BILLING_QUOTES_SECRET || "";
 

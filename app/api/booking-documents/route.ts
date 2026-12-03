@@ -3,14 +3,14 @@ import { NextRequest, NextResponse } from "next/server";
 const DEFAULT_BILLING_API_BASE =
   process.env.NODE_ENV === "development"
     ? "http://localhost:8090"
-    : "https://app.itsmartbilling.com";
+    : "https://itsmartbilling.com";
 
 const BILLING_API_BASE =
   process.env.BILLING_API_BASE || DEFAULT_BILLING_API_BASE;
 
 const BILLING_BOOKING_DOCUMENTS_ENDPOINT =
   process.env.BILLING_BOOKING_DOCUMENTS_ENDPOINT ||
-  "/ga/1/api/public/ship-it-smart/bookings/documents";
+  "/ga/api/public/ship-it-smart/bookings/documents";
 
 const BILLING_BOOKINGS_SECRET =
   process.env.BILLING_BOOKINGS_SECRET || process.env.BILLING_QUOTES_SECRET || "";
