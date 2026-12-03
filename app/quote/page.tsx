@@ -479,20 +479,6 @@ export default function QuotePage() {
       }
 
       const result = await response.json();
-      await fetch("/api/quote-notification", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          form_data: payload,
-          booking_id: result?.data?.id,
-          location: serviceLocation,
-        }),
-      }).catch((notifyError) => {
-        console.error("Quote email notification failed:", notifyError);
-      });
-
       console.log("Quote request submitted successfully:", result);
       resetForm();
       setNotice({
