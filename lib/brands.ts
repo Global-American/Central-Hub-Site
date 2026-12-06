@@ -57,7 +57,7 @@ export const brands = [
       },
       {
         title: "Seamless E-Commerce Integration",
-        text: "Connect directly to Amazon, TikTok Shop, eBay, Temu, WooCommerce, and Shopify to automatically import and fulfill your orders without manual data entry.",
+        text: "Connect directly to shopping carts such as Amazon, TikTok Shop, eBay, Temu, WooCommerce, and Shopify to automatically import and fulfill your orders.",
       },
     ],
     // A last paragraph under the features
