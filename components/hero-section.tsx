@@ -271,11 +271,27 @@ const slides = [
     fx: shippingFx,
   },
   {
-    title: "Smart",
-    titleAccent: "Freight.",
-    subtitle: "Fast",
-    subtitleAccent: "Logistics.",
-    description: "Transparent global freight.",
+    // As on Shipping: the strapline, the brand's logo and a list of points
+    title: "Playing It Smart,",
+    titleAccent: "",
+    subtitle: "Freight",
+    subtitleAccent: "Solutions",
+    logo: { src: "/logos/freight-itsmart.png", alt: "Freight itSmart", width: 1464, height: 238 },
+    bullets: [
+      {
+        title: "Air & Ocean Expertise",
+        text: "Time-critical air and cost-effective ocean freight",
+      },
+      {
+        title: "Consultative Rate & Route Optimization",
+        text: "Competitive pricing and optimal transit times",
+      },
+      {
+        title: "End-to-End Visibility",
+        text: "Real-time tracking and simplified documentation",
+      },
+    ],
+    description: "",
     textColor: "text-white",
     label: "Freight",
     graphic: freightBase.src,
