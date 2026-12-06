@@ -14,7 +14,10 @@ Writes public/hero-variation-smart/fx/ (see components/hero-art-fx.tsx):
                           (hero_circuit_board.py). Returns' truck has the
                           front of its box filled in (the artwork leaves it
                           see-through over the cab), and its stations
-                          are changed round: the desk goes top left, the
+                          are changed round: the desk goes top left (with
+                          a box fewer: the stack of two from its right
+                          corner stands where the lone box at its near
+                          corner did), the
                           warehouse top right, the truck bottom right
                           (turned to face the other way), and bottom left
                           Fulfillment's man at his phone takes the

@@ -3,33 +3,13 @@
 import { useState, useEffect, useRef } from "react";
 import WarehouseLocationsSection from "@/components/warehouse-locations-section";
 import Image from "next/image";
-import { brands } from "@/lib/brands";
-
-// The two divisions described on this page. Logos come from the shared brand
-// list so they stay in step with the rest of the site.
-const divisions = [
-  {
-    name: "Ship itSmart",
-    division: "Parcel Division",
-    logo: brands[0].logoColor,
-    description:
-      "A high-speed, multi-carrier shipping platform that connects directly to UPS, FedEx, DHL, and major e-commerce platforms—helping businesses automate order fulfillment and lock in competitive parcel rates in seconds.",
-  },
-  {
-    name: "Freight itSmart",
-    division: "Freight Division",
-    logo: brands[1].logoColor,
-    description:
-      "An independent freight consultancy specializing in global airfreight and ocean freight—helping businesses design smarter, unbiased international supply chain strategies without traditional freight forwarder markups.",
-  },
-];
 
 export default function AboutPageContent() {
   const [isAboutVisible, setIsAboutVisible] = useState(false);
-  const [isDivisionsVisible, setIsDivisionsVisible] = useState(false);
+  const [isClosingVisible, setIsClosingVisible] = useState(false);
   const [isTeamVisible, setIsTeamVisible] = useState(false);
   const aboutRef = useRef<HTMLDivElement>(null);
-  const divisionsRef = useRef<HTMLDivElement>(null);
+  const closingRef = useRef<HTMLDivElement>(null);
   const teamRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -39,8 +19,8 @@ export default function AboutPageContent() {
           if (entry.target === aboutRef.current && entry.isIntersecting) {
             setIsAboutVisible(true);
           }
-          if (entry.target === divisionsRef.current && entry.isIntersecting) {
-            setIsDivisionsVisible(true);
+          if (entry.target === closingRef.current && entry.isIntersecting) {
+            setIsClosingVisible(true);
           }
           if (entry.target === teamRef.current && entry.isIntersecting) {
             setIsTeamVisible(true);
@@ -52,7 +32,7 @@ export default function AboutPageContent() {
     );
 
     if (aboutRef.current) observer.observe(aboutRef.current);
-    if (divisionsRef.current) observer.observe(divisionsRef.current);
+    if (closingRef.current) observer.observe(closingRef.current);
     if (teamRef.current) observer.observe(teamRef.current);
 
     return () => observer.disconnect();
@@ -107,46 +87,16 @@ export default function AboutPageContent() {
           </div>
         </div>
 
-        {/* Our two divisions */}
+        {/* Closing line of the company description */}
         <div
-          ref={divisionsRef}
+          ref={closingRef}
           className={`mb-16 lg:mb-20 transition-all duration-700 ${
-            isDivisionsVisible
+            isClosingVisible
               ? "opacity-100 translate-y-0"
               : "opacity-0 translate-y-4"
           }`}
         >
-          <p className="text-lg text-[#324A6D] mb-8 max-w-3xl mx-auto text-center">
-            To deliver the best of both worlds, we operate through two
-            dedicated divisions:
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-            {divisions.map((division) => (
-              <div
-                key={division.name}
-                className="rounded-2xl border-2 border-[#1F447B] bg-white p-6 md:p-8 shadow-lg"
-              >
-                <Image
-                  src={division.logo}
-                  alt=""
-                  width={1480}
-                  height={390}
-                  sizes="240px"
-                  className="h-9 md:h-10 w-auto object-contain object-left"
-                />
-                <h3 className="mt-5 text-xl font-bold text-[#1F447B]">
-                  {division.name}{" "}
-                  <span className="font-semibold text-[#EB993C]">
-                    ({division.division})
-                  </span>
-                </h3>
-                <p className="mt-3 leading-relaxed text-[#324A6D]">
-                  {division.description}
-                </p>
-              </div>
-            ))}
-          </div>
-          <p className="text-lg text-[#324A6D] mt-10 max-w-4xl mx-auto text-center">
+          <p className="text-lg text-[#324A6D] max-w-4xl mx-auto text-center">
             Whether you are shipping a single online order across town or
             coordinating global air and ocean cargo, Global American gives you
             the technology, market insight, and hands-on support to move your

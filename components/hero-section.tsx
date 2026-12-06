@@ -558,12 +558,13 @@ export default function HeroSection() {
         </div>
       </div>
 
-      {/* Slide indicators: a glass bar with a segment for each slide. The
+      {/* Slide indicators: a clear glass bar with a segment for each slide,
+          tinted only faintly so the banner's own colours show through. The
           current slide's segment fills up over the time the slide is shown,
           with a truck at the front of it, so the bar also says when the
           banner will move on; the slides before it stay full. (The fill is
           keyed by the slide, so it starts again from empty on every change.) */}
-      <div className="absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-stretch gap-1 rounded-2xl border border-white/20 bg-gradient-to-br from-[#3f8ade]/80 to-[#1c62b8]/80 p-1.5 shadow-[0_10px_40px_-12px_rgb(8_30_66/0.6)] backdrop-blur-md sm:bottom-7 sm:gap-1.5 sm:p-2">
+      <div className="absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-stretch gap-1 rounded-2xl border border-white/15 bg-white/[0.06] p-1.5 backdrop-blur-md sm:bottom-7 sm:gap-1.5 sm:p-2">
         {slides.map((slide, index) => {
           const active = index === currentSlideIndex;
           const slideMs = { "--slide-ms": `${SLIDE_MS + FADE_MS}ms` } as React.CSSProperties;

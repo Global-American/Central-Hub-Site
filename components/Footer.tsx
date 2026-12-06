@@ -199,12 +199,14 @@ export default function Footer() {
                 { label: "About Us", href: "/about" },
                 { label: "Contact Us", href: "/contact" },
                 { label: "FAQ", href: "/#faq" },
-                { label: "Booking Form", href: "/bookingForm" },
-                { label: "Account Form", href: "/accountForm" },
-              ].map((link) => (
+                // Too long for half the column on most desktop widths, so
+                // these two take a row each instead of breaking in two.
+                { label: "Book a Shipment", href: "/bookingForm", wide: true },
+                { label: "Set Up Account", href: "/accountForm", wide: true },
+              ].map((link: { label: string; href: string; wide?: boolean }) => (
                 <div
                   key={link.label}
-                  className="flex items-center justify-start gap-2"
+                  className={`flex items-center justify-start gap-2 ${link.wide ? "col-span-2" : ""}`}
                 >
                   <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#EB993C] flex-shrink-0 self-center"></span>
                   <Link

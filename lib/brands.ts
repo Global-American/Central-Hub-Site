@@ -23,6 +23,14 @@ export const brands = [
       "Parcel shipping with discounted rates from global carriers, optimized routes and real-time tracking.",
     description:
       "The world's leading brands trust Ship itSmart to streamline their shipping operations with unparalleled speed and precision. Our platform connects you to global carriers, optimizes routes, and provides real-time tracking—making international shipping smarter and more efficient.",
+    // Which of the company's two divisions this is, and how the division is
+    // described: shown on the homepage card. Only Ship and Freight itSmart
+    // are divisions; the other cards show `description`.
+    division: "Parcel Division",
+    divisionDescription:
+      "A high-speed, multi-carrier shipping platform that connects directly to UPS, FedEx, DHL, and major e-commerce platforms—helping businesses automate order fulfillment and lock in competitive parcel rates in seconds.",
+    // Colour of the division name on the homepage card
+    divisionColor: "text-[#0F539A]",
     color: "bg-gradient-to-br from-[#EB993C] to-[#d88730]",
     textColor: "text-white",
     // Tagline colours, taken from the card logo: navy with a white "it" on
@@ -55,6 +63,10 @@ export const brands = [
       "Air, ocean and heavy freight through a single integration, with smart routing and end-to-end visibility.",
     description:
       "Freight itSmart is revolutionizing freight logistics, connecting businesses to top freight carriers and services with a single integration. Smart routing algorithms, advanced optimization, and comprehensive tracking make heavy cargo transportation faster, leaner, and more cost-effective.",
+    division: "Freight Division",
+    divisionDescription:
+      "An independent freight consultancy specializing in global airfreight and ocean freight—helping businesses design smarter, unbiased international supply chain strategies without traditional freight forwarder markups.",
+    divisionColor: "text-[#FBA42C]",
     color: "bg-gradient-to-br from-[#14529f] to-[#0f3c75]",
     textColor: "text-white",
     taglineColor: "text-white",

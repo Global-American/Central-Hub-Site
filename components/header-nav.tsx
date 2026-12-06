@@ -68,6 +68,8 @@ const navLinks = [
   { href: "/services", label: "Services" },
   { href: "/about", label: "About Us" },
   { href: "/quote", label: "Quote" },
+  { href: "/bookingForm", label: "Book a Shipment" },
+  { href: "/accountForm", label: "Set Up Account" },
   { href: "/contact", label: "Contact Us" },
 ];
 
@@ -174,14 +176,16 @@ export default function HeaderNav() {
           />
         </Link>
 
-        <span className="mx-5 hidden h-6 w-px bg-[#1F447B]/15 lg:block" aria-hidden="true" />
+        <span className="mx-3 hidden h-6 w-px bg-[#1F447B]/15 lg:block xl:mx-5" aria-hidden="true" />
 
-        <nav className="hidden items-center gap-1 lg:flex">
+        {/* Seven links: between lg and xl they are set a little tighter so
+            they stay on one line beside the logo and Log In. */}
+        <nav className="hidden items-center gap-0.5 lg:flex xl:gap-1">
           {navLinks.map(({ href, label }) => (
             <Link
               key={href}
               href={href}
-              className={`rounded-lg px-3 py-2 text-[15px] transition-colors duration-200 ${
+              className={`whitespace-nowrap rounded-lg px-2 py-2 text-sm transition-colors duration-200 xl:px-3 xl:text-[15px] ${
                 isActiveLink(href)
                   ? "bg-[#DBEAFE] font-semibold text-[#1F447B]"
                   : "font-medium text-[#1F447B]/75 hover:bg-[#DBEAFE] hover:text-[#1F447B]"
@@ -200,7 +204,7 @@ export default function HeaderNav() {
             <button
               type="button"
               aria-expanded={isLoginDropdownOpen}
-              className="inline-flex h-10 items-center gap-2 rounded-full border-2 border-[#1F447B] bg-[#EB993C] px-6 text-[15px] font-semibold text-white shadow-[0_4px_10px_-4px_rgba(235,153,60,0.6)] transition-all duration-200 hover:bg-[#d88730] hover:shadow-[0_4px_10px_-3px_rgba(235,153,60,0.7)]"
+              className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full border-2 border-[#1F447B] bg-[#EB993C] px-5 text-[15px] xl:px-6 font-semibold text-white shadow-[0_4px_10px_-4px_rgba(235,153,60,0.6)] transition-all duration-200 hover:bg-[#d88730] hover:shadow-[0_4px_10px_-3px_rgba(235,153,60,0.7)]"
               onClick={() => setIsLoginDropdownOpen(!isLoginDropdownOpen)}
             >
               Log In
@@ -363,6 +367,44 @@ export default function HeaderNav() {
               Quote
               {isActiveLink("/quote") && (
                 <div className="absolute bottom-0 left-0 w-8 h-0.5 bg-[#1F447B] rounded-full"></div>
+              )}
+            </Link>
+
+            <Link
+              href="/bookingForm"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={`block text-lg font-medium transition-all duration-200 py-2 w-full text-left relative group ${isActiveLink("/bookingForm")
+                  ? "text-[#1F447B] font-semibold"
+                  : "text-muted-foreground hover:text-[#EB993C]"
+                }`}
+            >
+              Book a Shipment
+              {/* Active underline */}
+              {isActiveLink("/bookingForm") && (
+                <div className="absolute bottom-0 left-0 w-8 h-0.5 bg-[#1F447B] rounded-full"></div>
+              )}
+              {/* Hover underline - only show when not active */}
+              {!isActiveLink("/bookingForm") && (
+                <div className="absolute bottom-0 left-0 w-8 h-0.5 bg-[#EB993C] rounded-full scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left"></div>
+              )}
+            </Link>
+
+            <Link
+              href="/accountForm"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={`block text-lg font-medium transition-all duration-200 py-2 w-full text-left relative group ${isActiveLink("/accountForm")
+                  ? "text-[#1F447B] font-semibold"
+                  : "text-muted-foreground hover:text-[#EB993C]"
+                }`}
+            >
+              Set Up Account
+              {/* Active underline */}
+              {isActiveLink("/accountForm") && (
+                <div className="absolute bottom-0 left-0 w-8 h-0.5 bg-[#1F447B] rounded-full"></div>
+              )}
+              {/* Hover underline - only show when not active */}
+              {!isActiveLink("/accountForm") && (
+                <div className="absolute bottom-0 left-0 w-8 h-0.5 bg-[#EB993C] rounded-full scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left"></div>
               )}
             </Link>
 

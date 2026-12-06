@@ -179,8 +179,20 @@ export default function OurBrandsSection() {
                         className="h-10 w-auto object-contain sm:h-12 md:h-14 lg:h-16 xl:h-20"
                       />
                     </div>
+                    {/* The two divisions say which one they are and use the
+                        division's own description */}
+                    {brand.division && (
+                      <p className="mb-2 text-base font-bold sm:mb-3 sm:text-lg md:text-xl lg:text-2xl">
+                        {brand.name}{" "}
+                        <span
+                          className={`font-semibold ${brand.divisionColor}`}
+                        >
+                          ({brand.division})
+                        </span>
+                      </p>
+                    )}
                     <p className="text-[11px] sm:text-xs md:text-sm lg:text-base xl:text-[1.05rem] leading-relaxed opacity-90 mb-5 sm:mb-6 max-w-4xl">
-                      {brand.description}
+                      {brand.divisionDescription ?? brand.description}
                     </p>
                     <div>
                       <Button

@@ -35,6 +35,10 @@ build-hero-plane.py).
 Two lines ran in behind the warehouse's racks and showed between their
 shelves. Now they run in behind the truck instead: see LINES.
 
+The desk's station has a box fewer: the lone one at its near corner is gone,
+and the stack of two that stood at its right corner stands there instead
+(restack).
+
 Used by build-hero-fx.py.
 """
 
@@ -70,7 +74,7 @@ MOVES = (
     ("bottom right", "top right"),
     ("top right", "top left"),
 )
-TRUCK, PHONE = "top left", "bottom left"
+TRUCK, PHONE, DESK = "top left", "bottom left", "top right"
 # A pad no line runs under the near edges of, and Fulfillment's bare one
 CLEAN, BARE = "bottom left", "top right"
 # The lines are pure white, and nothing else beside a pad is
@@ -79,6 +83,14 @@ WHITE = 250
 # the pad, is the lines behind them.
 RACKS = (975, 640, 1090, 800)
 DROP = ISO_Y / ISO_X
+
+# The desk's boxes, as the artwork has them: a point on the lone box at the
+# pad's near corner, which goes, and one on the stack of two at its right
+# corner, which takes its place. The stack stands a little along the pad's
+# edge from where the box did (across, down), so that its top is in front of
+# the side of the desk and not of the desk's corner.
+LONE_BOX, STACK = (1167, 371), (1301, 273)
+STACK_NUDGE = (10, -6)
 
 # The lettering on the truck's side, as the artwork has it: the columns it
 # is in, the top of the side and the top of the dark band along its foot
@@ -285,6 +297,40 @@ def turn_truck(station, bare, edge):
     return over(out, np.array(turned))
 
 
+# --- the desk's boxes -----------------------------------------------------
+
+
+def restack(station, bare, edge):
+    """The desk's station without the lone box at its near corner, and with
+    the stack of two from its right corner standing there instead."""
+    x0, y0 = window(PADS[DESK])[:2]
+    things = on(station, bare, edge)
+
+    def one(at):
+        seed = np.zeros(things.shape, bool)
+        seed[at[1] - y0, at[0] - x0] = True
+        return joined(things, seed)
+
+    box, stack = one(LONE_BOX), one(STACK)
+    out = station.copy()
+    gone = grow(box | stack, 1)
+    out[gone] = bare[gone]
+    # The stack stood out over the pad's far edge, and the artwork has a
+    # thin grey line round it there, which would show against the pad: its
+    # outermost pixels go with it, where they are not the box's own warm
+    # colours (or the navy of its badge)
+    r, b = station[..., 0].astype(int), station[..., 2].astype(int)
+    fringe = grow(~stack, 2) & (r - b < 30) & (r > 90)
+    layer = station.copy()
+    layer[~stack | fringe, 3] = 0
+    # Foot to foot, and the middle of one over the middle of the other
+    ys, xs = np.where(box)
+    sys_, sxs = np.where(stack)
+    dx = round((xs.min() + xs.max()) / 2 - (sxs.min() + sxs.max()) / 2) + STACK_NUDGE[0]
+    dy = ys.max() - sys_.max() + STACK_NUDGE[1]
+    return over(out, np.roll(np.roll(layer, dy, 0), dx, 1))
+
+
 # --- the phone's station --------------------------------------------------
 
 
@@ -378,6 +424,8 @@ def arrange(a, original, order_art, hand):
             station[edge - up, cols] = clean[edge - up, cols]
         if pad == TRUCK:
             station = turn_truck(station, bare, edge)
+        if pad == DESK:
+            station = restack(station, bare, edge)
         if to:
             put.append((station, to))
         out[where, 3] = 0
