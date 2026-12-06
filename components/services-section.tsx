@@ -184,7 +184,7 @@ export default function ServicesSection() {
                   <div className={`${artSide(index)} flex justify-center pt-4 lg:row-start-2 lg:pt-0`}>
                     <BrandTagline
                       tagline={brand.tagline}
-                      color="text-[#0F539A]"
+                      color="text-[#1F447B]"
                       itColor="text-[#EB993C]"
                       bulb="page"
                       className="text-[1.2rem] lg:text-[1.35rem]"

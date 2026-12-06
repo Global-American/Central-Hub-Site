@@ -242,10 +242,12 @@ const returnFx: ArtFx = {
 
 const slides = [
   {
-    title: "Smarter Parcel",
-    titleAccent: "Shipping,",
-    subtitle: "Powered by",
-    subtitleAccent: "Ship itSmart",
+    // The brand's strapline, over two lines: the logo above it names the
+    // brand
+    title: "Playing It Smart,",
+    titleAccent: "",
+    subtitle: "Shipping",
+    subtitleAccent: "Solutions",
     // The brand's own logo above the headline (the file's size, in px)
     logo: { src: "/logos/ship-itsmart.png", alt: "Ship itSmart", width: 1477, height: 386 },
     // A list in place of the one-line tagline: the points the /services
@@ -509,10 +511,9 @@ export default function HeroSection() {
             {/* Main title with animations */}
             <h1
               className={`text-2xl xs:text-3xl sm:text-4xl md:text-5xl ${
-                // Sized so each half of the longer headline stays on one
-                // line of the text column
+                // Sized so each line of the headline fits the text column
                 rich
-                  ? "lg:text-4xl xl:text-[2.75rem] 2xl:[@media(min-height:860px)]:text-[3.25rem]"
+                  ? "lg:text-4xl xl:text-5xl 2xl:text-[3.5rem]"
                   : "lg:text-6xl xl:text-7xl"
               } font-bold tracking-tight leading-tight ${
                 slides[currentSlideIndex].textColor
@@ -526,11 +527,13 @@ export default function HeroSection() {
               <span className="text-white">
                 {slides[currentSlideIndex].titleAccent}
               </span>
-              <br />
-              {slides[currentSlideIndex].subtitle}{" "}
-              <span className="text-white">
-                {slides[currentSlideIndex].subtitleAccent}
-              </span>
+              {slide.subtitle && (
+                <>
+                  <br />
+                  {slide.subtitle}{" "}
+                  <span className="text-white">{slide.subtitleAccent}</span>
+                </>
+              )}
             </h1>
 
             {/* Description text, or the slide's list of points */}
@@ -616,11 +619,11 @@ export default function HeroSection() {
                       className={`hero-art relative col-start-1 row-start-1 self-center justify-self-center lg:justify-self-end w-full ${
                         // Under a logo and a list, the stacked layout's picture
                         // is capped to the height left over once the nav, the
-                        // text block and the slide tabs (together about 490px
-                        // on a phone, 660px on a tablet) are taken out of the
+                        // text block and the slide tabs (together about 485px
+                        // on a phone, 640px on a tablet) are taken out of the
                         // 95vh banner.
                         rich
-                          ? "max-w-[calc((95vh_-_490px)*var(--art-ratio))] sm:max-w-[calc((95vh_-_660px)*var(--art-ratio))]"
+                          ? "max-w-[calc((95vh_-_485px)*var(--art-ratio))] sm:max-w-[calc((95vh_-_640px)*var(--art-ratio))]"
                           : "max-w-[calc(75vh*var(--art-ratio))]"
                       } lg:max-w-[calc(64vh*var(--art-ratio))] lg:translate-x-[var(--art-inset)] ${
                         index === currentSlideIndex

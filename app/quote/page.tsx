@@ -67,12 +67,14 @@ const ADDRESS_SIDES = [
   {
     title: "From",
     country: "fromCountry",
+    city: "fromCity",
     postcode: "fromPostcode",
     locationType: "fromLocationType",
   },
   {
     title: "To",
     country: "toCountry",
+    city: "toCity",
     postcode: "toPostcode",
     locationType: "toLocationType",
   },
@@ -100,9 +102,11 @@ const INITIAL_FORM_DATA = {
   contactPhoneCountry: "US",
   contactPhoneNumber: "",
   fromPostcode: "",
+  fromCity: "",
   fromCountry: "US",
   fromLocationType: "",
   toPostcode: "",
+  toCity: "",
   toCountry: "US",
   toLocationType: "",
   residentialAddress: false,
@@ -388,12 +392,14 @@ export default function QuotePage() {
       },
       from: {
         country: formData.fromCountry,
+        city: formData.fromCity.trim(),
         postcode: formData.fromPostcode,
         locationType:
           shipmentMode === "freight" ? formData.fromLocationType : undefined,
       },
       to: {
         country: formData.toCountry,
+        city: formData.toCity.trim(),
         postcode: formData.toPostcode,
         locationType:
           shipmentMode === "freight" ? formData.toLocationType : undefined,
@@ -720,6 +726,23 @@ export default function QuotePage() {
                                 </option>
                               ))}
                             </SelectField>
+                          </div>
+                          <div>
+                            <label htmlFor={side.city} className={labelClass}>
+                              City
+                            </label>
+                            <input
+                              id={side.city}
+                              type="text"
+                              name={side.city}
+                              value={formData[side.city]}
+                              onChange={handleInputChange}
+                              className={fieldClass}
+                              // Rejects a city that is only spaces
+                              pattern=".*\S.*"
+                              title="Enter a city"
+                              required
+                            />
                           </div>
                           <div>
                             <label htmlFor={side.postcode} className={labelClass}>
