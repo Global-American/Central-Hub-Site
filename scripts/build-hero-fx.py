@@ -6,7 +6,8 @@ Writes public/hero-variation-smart/fx/ (see components/hero-art-fx.tsx):
                           badge on the two parcels being carried (the
                           courier's and the scooter's), as its stacked
                           parcels have, and the pad its plane lands on
-                          drawn whole, as the plane hid half of it
+                          drawn whole, as the plane hid half of it, with
+                          the bright part of its rim in metallic blue
                           (hero_landing_pad.py). Freight gets a projector
                           for the page's globe in place of the ring and
                           dotted globe (hero_projector.py), Returns and
@@ -72,7 +73,7 @@ from PIL import Image, ImageFilter
 from hero_circuit_board import find_traces, swap_cog
 from hero_delivery import fill_box_front, take_delivery
 from hero_iso import ISO_X
-from hero_landing_pad import lift_plane
+from hero_landing_pad import RIM, lift_plane
 from hero_order_phone import swap_worker
 from hero_packing_station import swap_desk
 from hero_projector import swap_hub
@@ -248,6 +249,10 @@ def main():
     cyan = (A > 80) & (G > 170) & (B > 200) & (R < 160) & (G - R > 90) & ~dilate(taken, 2)
     cyan[550:815, 655:940] = False  # truck box and its lettering
     cyan[150:372, 420:600] = False  # cloud body (keeps the four lines under it)
+    # The plane's pad: the bright part of its rim is metallic blue, and
+    # stays that colour (no light passes over it)
+    rows, cols = np.mgrid[0 : a.shape[0], 0 : a.shape[1]]
+    cyan[((cols - RIM[0]) / (RIM[2] + 3)) ** 2 + ((rows - RIM[1]) / (RIM[3] + 3)) ** 2 <= 1] = False
     save_lines(cyan, a, "ship-lines.webp")
 
     print("Freight")

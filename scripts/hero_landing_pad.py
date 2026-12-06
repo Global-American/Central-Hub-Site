@@ -1,7 +1,10 @@
 """The Shipping picture's plane, lifted off the pad it stands on.
 
 The artwork draws the plane parked on a round pad: a blue rim, part of it
-cyan, round a darker floor. On the page the plane flies in and lands there
+cyan, round a darker floor. On the page that part is not cyan but the
+metallic blue of the trucks' boxes, with a streak of light across it, as it
+is on the Ship itSmart and Freight itSmart cards (.delivery-quarter in
+app/globals.css). On the page the plane flies in and lands there
 (components/hero-art-fx.tsx), so it has to be a picture of its own, and the
 pad has to be whole without it. The plane hides a good half of the pad, a
 gap in its rim, and a stretch of the line that runs past it; what it hid is
@@ -31,6 +34,16 @@ RIM = (429.4, 780.0, 167.9, 93.0)
 FLOOR = (428.7, 771.7, 134.7, 73.4)
 BLUE, CYAN, DARK = (8, 151, 253), (4, 254, 254), (11, 86, 150)
 CYAN_FROM = (424.5, 757.5)
+# The metallic blue that part is on the page: its colours round the quarter
+# turn it takes up, from pointing right (0 degrees) to pointing down (90),
+# seen from above (the pad lies on the ground, so the turn is squashed)
+METAL = (
+    (0, (40, 168, 236)),
+    (22, (63, 200, 250)),
+    (44, (214, 247, 255)),
+    (60, (92, 214, 252)),
+    (90, (44, 178, 242)),
+)
 # The line the plane's left wing crosses, between these columns: what is
 # under the wing is the same line LINE_STEP along it (a whole number of
 # pixels each way), where nothing is in front of it
@@ -41,15 +54,30 @@ LINE_STEP = (-75, 44)
 AREA = (230, 590, 640, 900)
 
 
-def draw_pad(size, origin):
+def metal(size, origin):
+    """The metallic blue, on a layer of that many pixels whose top left
+    corner is at origin in the artwork (SS pixels to one of the artwork's):
+    each pixel by the way it lies from the corner of the rim's bright part."""
+    ys, xs = np.mgrid[0 : size[1], 0 : size[0]]
+    across = xs / SS + origin[0] - CYAN_FROM[0]
+    down = (ys / SS + origin[1] - CYAN_FROM[1]) * RIM[2] / RIM[3]
+    turn = np.clip(np.degrees(np.arctan2(down, across)), 0, 90)
+    stops = [at for at, _ in METAL]
+    rgb = [np.interp(turn, stops, [colour[c] for _, colour in METAL]) for c in range(3)]
+    full = np.full(turn.shape, 255.0)
+    return Image.fromarray(np.stack(rgb + [full], axis=2).round().astype(np.uint8))
+
+
+def draw_pad(size, origin, metallic=False):
     """The whole pad, on a see-through layer of that size whose top left
-    corner is at origin in the artwork."""
+    corner is at origin in the artwork: as the artwork has it, or with the
+    bright part of its rim in metallic blue."""
     big = Image.new("RGBA", (size[0] * SS, size[1] * SS), (0, 0, 0, 0))
     d = ImageDraw.Draw(big)
     at = lambda x, y: ((x - origin[0]) * SS, (y - origin[1]) * SS)
     oval = lambda e: [at(e[0] - e[2], e[1] - e[3]), at(e[0] + e[2], e[1] + e[3])]
     d.ellipse(oval(RIM), fill=BLUE + (255,))
-    cyan = Image.new("RGBA", big.size, CYAN + (255,))
+    cyan = metal(big.size, origin) if metallic else Image.new("RGBA", big.size, CYAN + (255,))
     part = Image.new("L", big.size, 0)
     ImageDraw.Draw(part).rectangle([at(*CYAN_FROM), big.size], fill=255)
     rim = Image.new("L", big.size, 0)
@@ -97,9 +125,13 @@ def lift_plane(art):
     base[near & line] = along[near & line]
     cx, cy, rx, ry = RIM
     base[((cols - cx) / (rx + 2)) ** 2 + ((rows - cy) / (ry + 2)) ** 2 <= 1] = 0
-    whole = Image.fromarray(base)
+    # (The plane's edge is worked out below against the pad as the artwork
+    # has it, which is what is mixed into it there; the picture gets the pad
+    # with its metallic blue)
+    whole, shown = Image.fromarray(base), Image.fromarray(base)
     whole.alpha_composite(draw_pad((x1 - x0, y1 - y0), (x0, y0)))
-    base = whole = np.array(whole)
+    shown.alpha_composite(draw_pad((x1 - x0, y1 - y0), (x0, y0), metallic=True))
+    whole, base = np.array(whole), np.array(shown)
 
     # The plane: all of it where it is all plane, which goes for whatever
     # else is solid there with nothing behind it (the badge on its tail).
