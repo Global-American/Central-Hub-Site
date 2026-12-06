@@ -86,7 +86,7 @@ export const brands = [
     summary:
       "Air, ocean and heavy freight through a single integration, with smart routing and end-to-end visibility.",
     description:
-      "Freight itSmart is revolutionizing freight logistics, connecting businesses to top freight carriers and services with a single integration. Smart routing algorithms, advanced optimization, and comprehensive tracking make heavy cargo transportation faster, leaner, and more cost-effective.",
+      "Freight itSmart is the dedicated freight division of Global American LLC. As independent freight consultants—not traditional forwarders—we design smarter, unbiased air and ocean freight strategies tailored to your supply chain.",
     division: "Freight Division",
     divisionDescription:
       "Freight itSmart powers Global American’s freight division. We deliver consultative airfreight and ocean freight solutions built around your business. As independent freight consultants rather than traditional forwarders, we help you optimize routes, benchmark competitive rates, and track global cargo from origin to destination. For smarter, more transparent air and ocean shipping solutions, choose Global American as your logistics partner.",
@@ -100,12 +100,20 @@ export const brands = [
     // cut out of the file above)
     art: "freight",
     label: "Freight",
-    headline: "Air, ocean and road freight through one integration",
+    headline: "Smarter Freight Shipping, Powered by Freight itSmart",
     features: [
-      "LTL, FTL, air and ocean freight",
-      "Full (FCL) and shared (LCL) container loads",
-      "Export and import customs clearance",
-      "Instant quotes and end-to-end visibility",
+      {
+        title: "Air & Ocean Expertise",
+        text: "Seamlessly manage time-critical airfreight and cost-effective ocean freight shipments across major global trade lanes.",
+      },
+      {
+        title: "Consultative Rate & Route Optimization",
+        text: "We analyze carrier networks and market rates on your behalf to secure competitive pricing and optimal transit times.",
+      },
+      {
+        title: "End-to-End Visibility",
+        text: "Streamline complex global logistics with real-time tracking, proactive milestone updates, and simplified documentation management.",
+      },
     ],
     bestFor: "Larger commercial shipments, pallets and containers",
     url: BRAND_URLS.freight,
