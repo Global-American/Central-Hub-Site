@@ -63,7 +63,7 @@ export const brands = [
     // A last paragraph under the features
     closing:
       "Whether you are shipping across town or around the world, partner with Global American for faster, more cost-effective parcel logistics.",
-    bestFor: "Small or large shipments, loose cartons or pallets, domestic or international",
+    bestFor: "Small or large, loose cartons or pallets, domestic or international shipments",
     // Some of the shopping carts it connects to, shown under its picture:
     // each one's logo (from Wikimedia Commons) and its size. `tall` is how
     // high the logo is shown, in pixels, so that they all look as big as one
@@ -127,8 +127,8 @@ export const brands = [
     // The card picture with the front of its truck's box filled in
     // (scripts/build-brand-fx.py, from /card-thumbnails/return-itsmart.png)
     image: "/card-thumbnails/fx/return-base.png",
-    // Animated on the /services page (components/scene-art.tsx, from pieces
-    // cut out of the file above); the homepage card shows it still
+    // Animated where it is shown (components/scene-art.tsx, from pieces cut
+    // out of the file above)
     art: "return",
     label: "Returns",
     headline: "Returns that keep customers coming back",
@@ -156,8 +156,8 @@ export const brands = [
     taglineColor: "text-white",
     taglineItColor: "text-[#FBA42C]",
     image: "/card-thumbnails/fulfill-itsmart.png",
-    // Animated on the /services page (components/scene-art.tsx, from pieces
-    // cut out of the file above); the homepage card shows it still
+    // Animated where it is shown (components/scene-art.tsx, from pieces cut
+    // out of the file above)
     art: "fulfill",
     label: "Fulfillment",
     headline: "Orders stored, packed and shipped for you",

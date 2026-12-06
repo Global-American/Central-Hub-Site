@@ -5,6 +5,7 @@ import Link from "next/link"
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { brands } from "@/lib/brands"
+import BrandTagline from "@/components/brand-tagline"
 import DeliveryArt from "@/components/delivery-art"
 import FreightArt from "@/components/freight-art"
 import SceneArt from "@/components/scene-art"
@@ -15,6 +16,11 @@ const QUOTABLE = new Set([1, 2])
 
 // How wide a service's picture is shown, for the browser to pick a file
 const ART_SIZES = "(min-width: 1024px) 540px, 100vw"
+
+// From lg up a section is two columns: its picture is on the right in every
+// other section, and its text on the other side
+const artSide = (index: number) => (index % 2 === 0 ? "lg:col-start-2" : "lg:col-start-1")
+const textSide = (index: number) => (index % 2 === 0 ? "lg:col-start-1" : "lg:col-start-2")
 
 const anchorFor = (name: string) => name.toLowerCase().replace(/\s+/g, "-")
 const stepNumber = (index: number) => String(index + 1).padStart(2, "0")
@@ -102,9 +108,15 @@ export default function ServicesSection() {
               className="border-t border-[#1F447B] py-12 md:py-16"
             >
               {/* Artwork comes first so it leads on phones; from lg up it
-                  moves to the right on every other section */}
-              <Reveal className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
-                <div className={index % 2 === 0 ? "lg:order-last" : ""}>
+                  moves to the right on every other section. The buttons are
+                  a row of their own there, so that what is under the picture
+                  can be level with them. */}
+              <Reveal className="grid items-center gap-8 lg:grid-cols-2 lg:gap-x-16">
+                <div
+                  className={`${artSide(index)} lg:row-start-1 ${
+                    brand.integrations ? "" : "lg:row-span-2"
+                  }`}
+                >
                   <div className="relative flex aspect-[4/3] w-full items-center justify-center [container-type:size]">
                     {/* Every picture is animated; each fits itself in this box
                         the way object-contain would */}
@@ -165,7 +177,22 @@ export default function ServicesSection() {
                   )}
                 </div>
 
-                <div>
+                {/* ... and under those, level with the buttons, its tagline
+                    (the bulb hangs from above the line: room for its cord
+                    where the tagline comes straight after the logos) */}
+                {brand.integrations && (
+                  <div className={`${artSide(index)} flex justify-center pt-4 lg:row-start-2 lg:pt-0`}>
+                    <BrandTagline
+                      tagline={brand.tagline}
+                      color="text-[#0F539A]"
+                      itColor="text-[#EB993C]"
+                      bulb="page"
+                      className="text-[1.2rem] lg:text-[1.35rem]"
+                    />
+                  </div>
+                )}
+
+                <div className={`${textSide(index)} lg:row-start-1`}>
                   <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#EB993C]">
                     {stepNumber(index)} · {brand.label}
                   </p>
@@ -228,29 +255,29 @@ export default function ServicesSection() {
                     <span className="font-semibold text-[#1F447B]">Best for:</span>{" "}
                     {brand.bestFor}
                   </p>
+                </div>
 
-                  <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                    {QUOTABLE.has(brand.id) ? (
-                      <Link href="/quote" className={primaryButtonClass}>
-                        Get a Quote
-                        <ArrowRight className="h-4 w-4" aria-hidden />
-                      </Link>
-                    ) : (
-                      <Link href="/contact" className={primaryButtonClass}>
-                        Talk to Us
-                        <ArrowRight className="h-4 w-4" aria-hidden />
-                      </Link>
-                    )}
-                    <a
-                      href={brand.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={secondaryButtonClass}
-                    >
-                      Visit {brand.name}
-                      <ArrowUpRight className="h-4 w-4" aria-hidden />
-                    </a>
-                  </div>
+                <div className={`${textSide(index)} flex flex-col gap-3 sm:flex-row lg:row-start-2`}>
+                  {QUOTABLE.has(brand.id) ? (
+                    <Link href="/quote" className={primaryButtonClass}>
+                      Get a Quote
+                      <ArrowRight className="h-4 w-4" aria-hidden />
+                    </Link>
+                  ) : (
+                    <Link href="/contact" className={primaryButtonClass}>
+                      Talk to Us
+                      <ArrowRight className="h-4 w-4" aria-hidden />
+                    </Link>
+                  )}
+                  <a
+                    href={brand.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={secondaryButtonClass}
+                  >
+                    Visit {brand.name}
+                    <ArrowUpRight className="h-4 w-4" aria-hidden />
+                  </a>
                 </div>
               </Reveal>
             </section>

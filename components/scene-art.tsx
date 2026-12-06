@@ -176,7 +176,9 @@ export default function SceneArt({
   /** Extra classes for the picture's box (which fits itself inside its
       parent, like object-contain: the parent must be a size container) */
   className?: string;
-  /** Extra classes for the still part of the picture */
+  /** Extra classes for the base picture and for each piece's own picture
+      (a drop shadow, say: on the box itself, or on a piece's moving box, it
+      would be redrawn on every frame) */
   baseClassName?: string;
   /** How wide the whole picture is shown, for the browser to pick a file */
   sizes: string;
@@ -252,7 +254,12 @@ export default function SceneArt({
                     : undefined
                 }
               >
-                <Image src={src} alt="" sizes={pieceSizes(w)} className="block h-auto w-full" />
+                <Image
+                  src={src}
+                  alt=""
+                  sizes={pieceSizes(w)}
+                  className={`block h-auto w-full ${baseClassName}`}
+                />
 
                 {gloss !== undefined && (
                   <div className="scene-gloss" style={mask(src.src)}>

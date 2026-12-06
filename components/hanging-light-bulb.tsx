@@ -4,14 +4,46 @@ import ItMark from "@/components/icons/it-mark";
 // The hanging light bulb that ends the brand card taglines, drawn inline so
 // its parts can move: it sways from the top of its cord, and its glow and rays
 // flicker. Styles live in globals.css under "Brand card light bulb".
-// A variant of public/images/lightbulb.svg for the coloured cards: the same
-// orange glass, but a white cord, light metal socket and white rays, which the
-// navy ones there would vanish against on the navy cards, plus a white rim and
-// glow to keep the glass apart from the orange cards. The viewBox is cropped
-// close to the rays; the top of it is the top of the cord.
-export default function HangingLightBulb({ className = "" }: { className?: string }) {
+// For the coloured cards ("card") it is a variant of
+// public/images/lightbulb.svg: the same orange glass, but a white cord, light
+// metal socket and white rays, which the navy ones there would vanish against
+// on the navy cards, plus a white rim and glow to keep the glass apart from
+// the orange cards. On a pale page ("page") it is that picture as it is: navy
+// cord and socket, orange rays and glow. The viewBox is cropped close to the
+// rays; the top of it is the top of the cord.
+const TONES = {
+  card: {
+    glow: ["#FFFFFF", 0.45, 0.15],
+    socket: ["#B7CBEC", "#FFFFFF", "#D6E4FF", "#9DB6E0"],
+    rays: "#FFFFFF",
+    cord: "#FFFFFF",
+    cap: "#D6E4FF",
+    bands: ["#1F447B", 0.3],
+    rim: true,
+    collar: "#1F447B",
+  },
+  page: {
+    glow: ["#F99E36", 0.35, 0.12],
+    socket: ["#163563", "#3466A8", "#1F447B", "#122A4F"],
+    rays: "#F99E36",
+    cord: "#1F447B",
+    cap: "#163563",
+    bands: ["#5B8BCB", 0.55],
+    rim: false,
+    collar: "#C4D6F5",
+  },
+} as const;
+
+export default function HangingLightBulb({
+  className = "",
+  tone = "card",
+}: {
+  className?: string;
+  tone?: keyof typeof TONES;
+}) {
   // Gradient ids must be unique per bulb, as there is one on every card
   const id = useId().replace(/[^\w-]/g, "");
+  const { glow, socket, rays, cord, cap, bands, rim, collar } = TONES[tone];
 
   return (
     <svg
@@ -23,9 +55,9 @@ export default function HangingLightBulb({ className = "" }: { className?: strin
     >
       <defs>
         <radialGradient id={`${id}-glow`} cx="120" cy="190" r="104" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.45" />
-          <stop offset="0.6" stopColor="#FFFFFF" stopOpacity="0.15" />
-          <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+          <stop offset="0" stopColor={glow[0]} stopOpacity={glow[1]} />
+          <stop offset="0.6" stopColor={glow[0]} stopOpacity={glow[2]} />
+          <stop offset="1" stopColor={glow[0]} stopOpacity="0" />
         </radialGradient>
         <radialGradient id={`${id}-glass`} cx="100" cy="160" r="105" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#FFD596" />
@@ -33,16 +65,16 @@ export default function HangingLightBulb({ className = "" }: { className?: strin
           <stop offset="1" stopColor="#DE7C1C" />
         </radialGradient>
         <linearGradient id={`${id}-socket`} x1="100" y1="0" x2="140" y2="0" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#B7CBEC" />
-          <stop offset="0.3" stopColor="#FFFFFF" />
-          <stop offset="0.6" stopColor="#D6E4FF" />
-          <stop offset="1" stopColor="#9DB6E0" />
+          <stop offset="0" stopColor={socket[0]} />
+          <stop offset="0.3" stopColor={socket[1]} />
+          <stop offset="0.6" stopColor={socket[2]} />
+          <stop offset="1" stopColor={socket[3]} />
         </linearGradient>
       </defs>
 
       <circle className="hanging-bulb-glow" cx="120" cy="190" r="104" fill={`url(#${id}-glow)`} />
 
-      <g className="hanging-bulb-rays" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="round">
+      <g className="hanging-bulb-rays" stroke={rays} strokeWidth="6" strokeLinecap="round">
         <line x1="181.3" y1="138.6" x2="195.1" y2="127.0" />
         <line x1="198.8" y1="176.1" x2="209.6" y2="174.2" />
         <line x1="195.2" y1="217.4" x2="212.1" y2="223.6" />
@@ -55,10 +87,10 @@ export default function HangingLightBulb({ className = "" }: { className?: strin
       </g>
 
       {/* Cord and socket */}
-      <path d="M120 -38V44" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" />
-      <rect x="112" y="40" width="16" height="12" rx="3" fill="#D6E4FF" />
+      <path d="M120 -38V44" stroke={cord} strokeWidth="4" strokeLinecap="round" />
+      <rect x="112" y="40" width="16" height="12" rx="3" fill={cap} />
       <path d="M100 66Q100 50 116 50H124Q140 50 140 66V102H100Z" fill={`url(#${id}-socket)`} />
-      <g fill="#1F447B" opacity="0.3">
+      <g fill={bands[0]} opacity={bands[1]}>
         <rect x="100" y="70" width="40" height="3" />
         <rect x="100" y="80" width="40" height="3" />
         <rect x="100" y="90" width="40" height="3" />
@@ -68,7 +100,7 @@ export default function HangingLightBulb({ className = "" }: { className?: strin
       <path
         d="M102 106C102 130 58 146 58 190A62 62 0 0 0 182 190C182 146 138 130 138 106Z"
         fill={`url(#${id}-glass)`}
-        stroke="#FFFFFF"
+        stroke={rim ? "#FFFFFF" : "none"}
         strokeWidth="3"
         strokeOpacity="0.85"
       />
@@ -79,7 +111,7 @@ export default function HangingLightBulb({ className = "" }: { className?: strin
       <circle cx="88" cy="146" r="4" fill="#FFFFFF" opacity="0.6" />
 
       {/* Collar between socket and glass */}
-      <rect x="96" y="100" width="48" height="12" rx="4" fill="#1F447B" />
+      <rect x="96" y="100" width="48" height="12" rx="4" fill={collar} />
     </svg>
   );
 }

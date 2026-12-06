@@ -4,11 +4,10 @@ import { Button } from "@/components/ui/button";
 import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Truck } from "lucide-react";
+import { Check, Truck } from "lucide-react";
 import HeroGlobe from "@/components/hero-globe";
 import HeroArtFx, { type ArtFx } from "@/components/hero-art-fx";
 import { HeroArtUnder } from "@/components/hero-art-loop";
-import { brands } from "@/lib/brands";
 // The pictures scripts/build-hero-fx.py writes are imported, not named by
 // their path: an imported picture's address has a hash of its contents in
 // it, so one that has been redrawn can never come back out of the image
@@ -241,13 +240,6 @@ const returnFx: ArtFx = {
   },
 };
 
-type Bullet = { title: string; text: string };
-
-// The Ship itSmart features as the /services page lists them (lib/brands.ts),
-// so the banner and that page cannot drift apart
-const shipBrand = brands.find((brand) => brand.name === "Ship itSmart");
-const shipFeatures: readonly (string | Bullet)[] = shipBrand?.features ?? [];
-
 const slides = [
   {
     title: "Smarter Parcel",
@@ -256,16 +248,16 @@ const slides = [
     subtitleAccent: "Ship itSmart",
     // The brand's own logo above the headline (the file's size, in px)
     logo: { src: "/logos/ship-itsmart.png", alt: "Ship itSmart", width: 1477, height: 386 },
-    // A list in place of the one-line tagline: the multi-carrier point
-    // first, then the brand's features
+    // A list in place of the one-line tagline: the points the /services
+    // page makes about the brand (lib/brands.ts), each cut down to a phrase
     bullets: [
+      { title: "Multi-Carrier Solution", text: "UPS, FedEx, and DHL" },
+      { title: "Instant Rate Shopping", text: "Compare rates in seconds" },
+      { title: "Automated Precision", text: "Custom rules and live tracking" },
       {
-        title: "Multi-Carrier Solution",
-        text: "Access top global carriers, including UPS, FedEx, and DHL, all in one place.",
+        title: "Seamless E-Commerce Integration",
+        text: "Amazon, Shopify, eBay, TikTok Shop, and more",
       },
-      ...shipFeatures.filter(
-        (feature): feature is Bullet => typeof feature !== "string",
-      ),
     ],
     description: "",
     textColor: "text-white",
@@ -493,7 +485,7 @@ export default function HeroSection() {
           <div
             className={`flex flex-col items-start text-left ${
               rich
-                ? "space-y-4 lg:[@media(min-height:860px)]:space-y-6"
+                ? "space-y-4 lg:space-y-6"
                 : "space-y-6 lg:space-y-8"
             } max-w-2xl lg:order-1`}
           >
@@ -545,17 +537,17 @@ export default function HeroSection() {
             <div className={`transition-all duration-500 ease-in-out ${fade}`}>
               {slide.bullets ? (
                 // A phone has room for the titles only; from sm up each
-                // point is followed by its sentence. Desktop type steps up
-                // once the banner is tall enough to hold it.
-                <ul className="space-y-1.5 lg:space-y-1 lg:[@media(min-height:860px)]:space-y-1.5 font-medium text-white leading-snug text-[15px] sm:text-base lg:text-sm lg:[@media(min-height:860px)]:text-base 2xl:[@media(min-height:860px)]:text-lg">
+                // point is followed by its phrase.
+                <ul className="space-y-1.5 sm:space-y-2 font-medium text-white leading-snug text-[15px] sm:text-lg lg:text-base xl:text-lg 2xl:[@media(min-height:860px)]:text-xl">
                   {slide.bullets.map((bullet) => (
                     <li key={bullet.title} className="flex gap-2.5">
-                      <span
-                        aria-hidden
-                        className="mt-[0.5em] h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
-                      />
+                      {/* The tick the /services page puts on these points,
+                          sized in em so it follows the list's type */}
+                      <span className="mt-[0.06em] flex h-[1.25em] w-[1.25em] shrink-0 items-center justify-center rounded-full bg-[#EB993C] text-white">
+                        <Check className="h-[0.75em] w-[0.75em]" strokeWidth={3} aria-hidden />
+                      </span>
                       <span>
-                        <strong className="font-bold">
+                        <strong className="font-extrabold">
                           {bullet.title}
                           <span className="max-sm:hidden">:</span>
                         </strong>{" "}
@@ -625,10 +617,10 @@ export default function HeroSection() {
                         // Under a logo and a list, the stacked layout's picture
                         // is capped to the height left over once the nav, the
                         // text block and the slide tabs (together about 490px
-                        // on a phone, 720px on a tablet) are taken out of the
+                        // on a phone, 660px on a tablet) are taken out of the
                         // 95vh banner.
                         rich
-                          ? "max-w-[calc((95vh_-_490px)*var(--art-ratio))] sm:max-w-[calc((95vh_-_720px)*var(--art-ratio))]"
+                          ? "max-w-[calc((95vh_-_490px)*var(--art-ratio))] sm:max-w-[calc((95vh_-_660px)*var(--art-ratio))]"
                           : "max-w-[calc(75vh*var(--art-ratio))]"
                       } lg:max-w-[calc(64vh*var(--art-ratio))] lg:translate-x-[var(--art-inset)] ${
                         index === currentSlideIndex
