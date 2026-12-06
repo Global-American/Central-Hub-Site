@@ -114,8 +114,12 @@ export const brands = [
         title: "End-to-End Visibility",
         text: "Streamline complex global logistics with real-time tracking, proactive milestone updates, and simplified documentation management.",
       },
+      {
+        title: "Customs Clearance",
+        text: "Export and import customs clearance for your air and ocean shipments.",
+      },
     ],
-    bestFor: "Larger commercial shipments, pallets and containers",
+    bestFor: "Larger commercial shipments, pallets, and full (FCL) and shared (LCL) container loads",
     url: BRAND_URLS.freight,
   },
   {

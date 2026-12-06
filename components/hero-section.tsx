@@ -288,7 +288,7 @@ const slides = [
       },
       {
         title: "End-to-End Visibility",
-        text: "Real-time tracking and simplified documentation",
+        text: "Real-time tracking, milestone updates and simplified documentation",
       },
     ],
     description: "",
