@@ -196,7 +196,9 @@ const fulfilFx: ArtFx = {
 // lands in front of the warehouse's door and goes in. From there the round
 // is light alone, on to the warehouse floor (top right), by when the van is
 // back in its place, and the returns desk (top left), and back to the
-// phone, which turns over to say RETURN RECEIVED until the next round. The
+// phone, which turns over to say RETURN CONFIRMED until the next round. The
+// desk's screen says PROCESSING under the brand, over a bar that fills as
+// the return goes round, and PROCESSED once it is at the desk. The
 // ring passes through the middle of all four pads. The stations are not where the artwork has them,
 // and the warehouse, the van, the parcel, the phone, the man at it and the
 // hand in front of it come from Fulfillment's picture (the man and his
@@ -232,6 +234,9 @@ const returnFx: ArtFx = {
       drop: [1146, 868],
       to: [1138, 806],
     },
+    // On the screen behind the desk, under the logo (which
+    // scripts/hero_stations.py puts above the middle of it, to leave room)
+    progress: { stop: 3, at: [359, 186], wide: 116, doing: "PROCESSING", done: "PROCESSED" },
   },
 };
 
@@ -241,7 +246,8 @@ const slides = [
     titleAccent: "Shipping.",
     subtitle: "Global",
     subtitleAccent: "Solutions.",
-    description: "Fast, reliable shipping worldwide.",
+    description:
+      "Global American’s parcel division, powered by Ship itSmart. UPS, FedEx and DHL on one platform: compare live rates, automate shipping rules, and track every package from pickup to delivery.",
     textColor: "text-white",
     label: "Shipping",
     graphic: shipBase.src,
@@ -422,6 +428,10 @@ export default function HeroSection() {
     };
   }, []);
 
+  // A slide whose description is a full paragraph rather than a one-line
+  // tagline gets smaller type and tighter gaps, so it still fits the banner.
+  const longCopy = slides[currentSlideIndex].description.length > 60;
+
   return (
     <section
       ref={sectionRef}
@@ -449,14 +459,28 @@ export default function HeroSection() {
           the same factor as the height cut above, so the layout designed for
           the taller banner still fits. */}
       <div className="w-full px-6 sm:px-8 lg:px-20 xl:px-28 2xl:px-40 lg:[zoom:0.9] relative z-20 flex items-center h-full">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,29rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,35rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] gap-10 lg:gap-8 xl:gap-10 items-center w-full">
+        <div
+          className={`grid grid-cols-1 lg:grid-cols-[minmax(0,29rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,35rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] ${
+            longCopy ? "gap-5 sm:gap-10" : "gap-10"
+          } lg:gap-8 xl:gap-10 items-center w-full`}
+        >
           {/* Content Column */}
-          <div className="flex flex-col items-start text-left space-y-6 lg:space-y-8 max-w-2xl lg:order-1">
+          <div
+            className={`flex flex-col items-start text-left ${
+              longCopy ? "space-y-4 sm:space-y-6" : "space-y-6"
+            } lg:space-y-8 max-w-2xl lg:order-1`}
+          >
             {/* Main title with animations */}
             <h1
-              className={`text-2xl xs:text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tight leading-tight ${
+              className={`text-2xl xs:text-3xl sm:text-4xl md:text-5xl ${
+                // On short desktop screens the headline steps down a size
+                // to leave room for the paragraph below the nav.
+                longCopy
+                  ? "lg:text-5xl xl:text-6xl [@media(min-height:860px)]:lg:text-6xl [@media(min-height:860px)]:xl:text-7xl"
+                  : "lg:text-6xl xl:text-7xl"
+              } font-bold tracking-tight leading-tight ${
                 slides[currentSlideIndex].textColor
-              } transition-all duration-500 ease-in-out ${
+              } transition-[opacity,translate,transform] duration-500 ease-in-out ${
                 titleAnimation === "animate-in"
                   ? "opacity-100 translate-y-0 transform"
                   : "opacity-0 translate-y-4 transform"
@@ -481,14 +505,22 @@ export default function HeroSection() {
                   : "opacity-0 translate-y-4 transform"
               }`}
             >
-              <p className="text-base sm:text-lg md:text-xl xl:text-2xl font-medium text-white leading-relaxed">
+              <p
+                className={`font-medium text-white ${
+                  longCopy
+                    ? "text-sm leading-snug [@media(max-height:700px)]:max-sm:text-[13px] sm:text-lg sm:leading-normal 2xl:text-xl"
+                    : "text-base sm:text-lg md:text-xl xl:text-2xl leading-relaxed"
+                }`}
+              >
                 {slides[currentSlideIndex].description}
               </p>
             </div>
 
             {/* CTA Button */}
             <div
-              className={`pt-4 transition-all duration-500 ease-in-out ${
+              className={`${
+                longCopy ? "pt-0 sm:pt-4" : "pt-4"
+              } transition-all duration-500 ease-in-out ${
                 titleAnimation === "animate-in"
                   ? "opacity-100 translate-y-0 transform"
                   : "opacity-0 translate-y-4 transform"
@@ -534,7 +566,15 @@ export default function HeroSection() {
                         } as React.CSSProperties
                       }
                       data-active={index === currentSlideIndex}
-                      className={`hero-art relative col-start-1 row-start-1 self-center justify-self-center lg:justify-self-end w-full max-w-[calc(75vh*var(--art-ratio))] lg:max-w-[calc(64vh*var(--art-ratio))] lg:translate-x-[var(--art-inset)] ${
+                      className={`hero-art relative col-start-1 row-start-1 self-center justify-self-center lg:justify-self-end w-full ${
+                        // Beside a full paragraph, a phone's picture is capped
+                        // to the height left over once the nav, the text block
+                        // (about 440px with the slide tabs) and the tabs are
+                        // taken out of the 95vh banner.
+                        longCopy
+                          ? "max-w-[calc((95vh_-_440px)*var(--art-ratio))] sm:max-w-[calc(75vh*var(--art-ratio))]"
+                          : "max-w-[calc(75vh*var(--art-ratio))]"
+                      } lg:max-w-[calc(64vh*var(--art-ratio))] lg:translate-x-[var(--art-inset)] ${
                         index === currentSlideIndex
                           ? "opacity-100"
                           : "opacity-0 pointer-events-none"

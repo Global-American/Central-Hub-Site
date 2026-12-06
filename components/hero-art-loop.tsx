@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useId } from "react";
 import type { CSSProperties } from "react";
 
 // The round a slide's artwork can show: something going from station to
@@ -21,8 +22,10 @@ import type { CSSProperties } from "react";
 // the warehouse as it goes, and the parcel lands on the warehouse's pad and
 // goes in at its door. From there it is only the light (no `parcel`, no
 // `delivery`), on round the stations and back to the phone, which turns over
-// to say RETURN RECEIVED (`receipt`). The van is back in its place long
-// before then.
+// to say RETURN CONFIRMED (`receipt`). The van is back in its place long
+// before then. The screen behind the returns desk says how far the return
+// has got on the way (`progress`): PROCESSING over a bar that fills, and
+// PROCESSED once the round is there and the bar is full.
 //
 // Every coordinate is in the artwork's own pixels, like the rest of the
 // animation layer (hero-art-fx.tsx). The pictures are cut from the artwork
@@ -97,6 +100,22 @@ export type ArtLoop = {
     drop: [number, number];
     to: [number, number];
   };
+  /** A screen at one of the stations says how far along the round is: a word
+      over a bar, written on the screen (which stands along a pad's far right
+      edge, so they lean with it). The bar fills a leg at a time, from when
+      the round reaches the second station, and is full when it reaches the
+      screen's own; the word changes then, until the round ends. */
+  progress?: {
+    /** Which station the screen is at (its place in `stops`) */
+    stop: number;
+    /** The middle of the word's foot, on the artwork */
+    at: [number, number];
+    /** How long the bar under it is, across the picture */
+    wide: number;
+    /** What it says while the bar fills, and once it is full */
+    doing: string;
+    done: string;
+  };
 };
 
 // Height of a circle on the artwork's isometric ground plane, as a share of its width
@@ -139,6 +158,12 @@ const REST = 0.4;
 const INTO = 0.45;
 // How high the parcel is thrown, over the straight line to where it lands
 const LOB = 160;
+// A screen's progress: how big its word is written (its capitals are 0.73 of
+// that), how far under the word's foot the bar is and how thick, and how long
+// the word takes to change
+const WORD = 16;
+const BAR = [8.5, 9];
+const SWAP = 0.2;
 // How far the truck drives (artwork pixels: enough to be off the page, not
 // only the picture), how high the parcel's hop to the phone takes it, how
 // far it swings out to the right on the way, and how much bigger it is shown
@@ -414,6 +439,31 @@ function loopKeyframes(loop: ArtLoop, W: number): string {
     out.push(`@keyframes hero-loop-toss{${toss.join("")}}`);
   }
 
+  // A screen's bar: a share more of it with each leg that ends, full when the
+  // round is at the screen's station, and gone as the round ends (it starts
+  // empty again). The word over it changes when it is full, and back then.
+  if (loop.progress) {
+    const full = loop.progress.stop * STEP;
+    const shares = Math.max(1, loop.progress.stop - 1);
+    const gentle = "animation-timing-function:ease-in-out";
+    const bar = [`0%,${at(full - shares * STEP)}{opacity:1;transform:scaleX(0);${gentle}}`];
+    for (let k = 1; k <= shares; k++) {
+      bar.push(
+        `${at(full - (shares - k) * STEP)}{opacity:1;transform:scaleX(${(k / shares).toFixed(3)});${gentle}}`
+      );
+    }
+    bar.push(
+      `${at(round - FLIP)}{opacity:1;transform:scaleX(1)}`,
+      `${at(round - SWAP)}{opacity:0;transform:scaleX(1)}`,
+      `100%{opacity:0;transform:scaleX(0)}`
+    );
+    out.push(
+      `@keyframes hero-loop-bar{${bar.join("")}}`,
+      `@keyframes hero-loop-doing{0%,${at(full)}{opacity:1}${at(full + SWAP)},${at(round - SWAP)}{opacity:0}100%{opacity:1}}`,
+      `@keyframes hero-loop-done{0%,${at(full)}{opacity:0}${at(full + SWAP)},${at(round - FLIP)}{opacity:1}${at(round - SWAP)},100%{opacity:0}}`
+    );
+  }
+
   // The phone turns over once the parcel is in (or the light is back), and
   // back as the round ends: one face closes edge-on, then the other opens
   const turn = phoneTurn(loop);
@@ -575,12 +625,61 @@ function Part({
   );
 }
 
+/** What a station's screen says of the round (`progress`): the two words, one
+    over the other, and the bar under them, all leaning with the screen (a
+    wall that runs down to the right, the way the truck faces) */
+function Progress({
+  progress,
+  width: W,
+  height: H,
+}: {
+  progress: NonNullable<ArtLoop["progress"]>;
+  width: number;
+  height: number;
+}) {
+  const clip = useId();
+  const { at, wide, doing, done } = progress;
+  const [gap, thick] = BAR;
+  const bar = { x: -wide / 2, y: gap, width: wide, height: thick };
+  const word = {
+    textAnchor: "middle" as const,
+    fontSize: WORD,
+    fontWeight: 800,
+    letterSpacing: 0.5,
+    fill: "#fff",
+  };
+  return (
+    <svg
+      className="absolute inset-0 h-full w-full"
+      viewBox={`0 0 ${W} ${H}`}
+      preserveAspectRatio="none"
+    >
+      <g transform={`matrix(1 ${(AHEAD[1] / AHEAD[0]).toFixed(4)} 0 1 ${at[0]} ${at[1]})`}>
+        <text className="hero-progress-doing" {...word}>
+          {doing}
+        </text>
+        <text className="hero-progress-done" {...word}>
+          {done}
+        </text>
+        <clipPath id={clip}>
+          <rect {...bar} rx={thick / 2} />
+        </clipPath>
+        <rect {...bar} rx={thick / 2} fill="rgb(10 88 152)" />
+        <g clipPath={`url(#${clip})`}>
+          <rect className="hero-progress-bar" {...bar} fill="rgb(247 159 49)" />
+        </g>
+      </g>
+    </svg>
+  );
+}
+
 /** The delivery's own pictures, over the artwork: the truck and what stands
     in front of it, the parcel that comes off the truck (which goes in behind
     the phone, so it comes before it), the phone's two faces, and what is in
     front of the phone. With a receipt and no delivery, only the phone; with
     a collection, its van and what stands in front of that (both behind the
-    phone) and the parcel the van throws (in front of everything). */
+    phone) and the parcel the van throws (in front of everything). And what
+    a screen says of the round, where one does. */
 export function HeroArtDelivery({
   loop,
   width: W,
@@ -609,6 +708,7 @@ export function HeroArtDelivery({
   } as CSSProperties;
   return (
     <div className="absolute inset-0" style={vars}>
+      {loop.progress && <Progress progress={loop.progress} width={W} height={H} />}
       {truck && (
         <div className="hero-truck absolute" style={box(truck)}>
           <Part of={W} part={truck} className="block h-auto w-full" />

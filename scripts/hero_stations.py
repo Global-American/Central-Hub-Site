@@ -15,7 +15,7 @@ bottom left and its warehouse floor bottom right. On the page it has:
                 pad's top left edge and he stands to the right of it, so
                 the rest of the pad is clear for the van. The phone says
                 RETURN BOOKED, and is a picture of its own, with another
-                that says RETURN RECEIVED: on the page it turns over
+                that says RETURN CONFIRMED: on the page it turns over
                 (components/hero-art-loop.tsx)
 
 The truck is a van that waits on that pad, behind the man, and on the page
@@ -52,7 +52,9 @@ and the stack of two that stood at its right corner stands there instead
 The screen behind the desk is made like the one on Fulfillment's packing
 station: it ran a little over half way along the pad's far right edge, and
 now runs the whole of it, nearly twice as high, with the brand's logo large
-across it in place of its small lettering (big_screen).
+across it in place of its small lettering (big_screen). The logo is above
+the middle of it: under it the page writes how far the return has got, over
+a bar that fills (hero-art-loop.tsx).
 
 Used by build-hero-fx.py.
 """
@@ -122,19 +124,20 @@ STACK_NUDGE = (10, -6)
 # much longer the screen gets (across, down: along the pad's edge, and a
 # whole number of pixels down, so that its end stays as sharp as it was) and
 # how much higher, and the logo that goes on it: how much of the face's
-# length it takes.
+# length it takes, and how far above the middle of the face it is.
 SCREEN, FACE = (1203, 173), (10, 146, 188)
 SCREEN_LETTERS, SCREEN_COLUMN = (1160, 1237), 1199
 SCREEN_LONGER, SCREEN_HIGHER = (70, 41), 70
 LOGO = os.path.join(os.path.dirname(__file__), "..", "public", "logos", "return-itsmart.png")
 LOGO_SHARE = 0.9
+LOGO_UP = 24
 
 # The colour of the side of a truck's box
 SIDE = (48, 189, 245)
 
 # The phone's words (bottom line first, as hero_order_phone.py has them)
 BOOKED = (("BOOKED", 10.5), ("RETURN", 30.5))
-RECEIVED = (("RECEIVED", 10.5), ("RETURN", 30.5))
+CONFIRMED = (("CONFIRMED", 10.5), ("RETURN", 30.5))
 
 # Lines to put right, once the stations are off (see mend_lines): how thick
 # each is, the points it goes through from where it is last whole, and the
@@ -415,13 +418,13 @@ def big_screen(station, bare, edge):
     gone = grow(screen, 1)
     out[more:][gone] = bare[gone]
     out = over(out, higher)
-    # The logo, in the middle of the face and leaning with it: as long as
+    # The logo, across the face above its middle and leaning with it: as long as
     # LOGO_SHARE of the face, and as high as that makes it on a wall (which
     # is seen at a slant, so its length is ISO_X as wide)
     f0, f1 = np.where(face.any(axis=0))[0][[0, -1]]
     f1 += SCREEN_LONGER[0]
     cx = (f0 + f1) / 2
-    cy = middle[int(cx)] + (cx - int(cx)) * DROP
+    cy = middle[int(cx)] + (cx - int(cx)) * DROP - LOGO_UP
     logo = Image.open(LOGO).convert("RGBA")
     logo = logo.crop(logo.getbbox())
     across = LOGO_SHARE * (f1 - f0 + 1)
@@ -470,13 +473,13 @@ def turn_back(face):
 
 
 def draw_phones(original):
-    """The phone saying RETURN BOOKED and saying RETURN RECEIVED, each
+    """The phone saying RETURN BOOKED and saying RETURN CONFIRMED, each
     cropped to its box: Fulfillment's phone (drawn where that picture would
     have it with its station turned round, with its "it"), with other
     words."""
     x0, y0, x1, y1 = order.phone_area(turned=True)
     out = []
-    for words, sign in ((BOOKED, turn_back), (RECEIVED, tick)):
+    for words, sign in ((BOOKED, turn_back), (CONFIRMED, tick)):
         img = Image.new("RGBA", (original.shape[1], original.shape[0]), (0, 0, 0, 0))
         order.draw_phone(img, original, words, sign, turned=True)
         out.append(np.array(img)[y0:y1, x0:x1])

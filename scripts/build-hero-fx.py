@@ -45,7 +45,7 @@ Writes public/hero-variation-smart/fx/ (see components/hero-art-fx.tsx):
                           the parcel
   return-<part>.png       the phone on Returns' bottom left station
                           (hero_stations.py): saying RETURN BOOKED
-                          (phone-booked) and RETURN RECEIVED
+                          (phone-booked) and RETURN CONFIRMED
                           (phone-received), and the hand in front of it.
                           Then the van that waits beside it (truck) and
                           the parcel it throws to the warehouse

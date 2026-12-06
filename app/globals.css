@@ -1178,6 +1178,27 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   animation: var(--phone-delivered) var(--round) linear infinite both;
 }
 
+/* What a station's screen says of the round: a bar that fills from its left
+   end, and the word over it, which is another once the bar is full. (With
+   nothing moving, it is part of the way there.) */
+.hero-progress-bar {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  transform: scaleX(0.6);
+}
+.hero-progress-done {
+  opacity: 0;
+}
+.hero-art[data-active="true"] .hero-progress-bar {
+  animation: hero-loop-bar var(--round) linear infinite both;
+}
+.hero-art[data-active="true"] .hero-progress-doing {
+  animation: hero-loop-doing var(--round) linear infinite both;
+}
+.hero-art[data-active="true"] .hero-progress-done {
+  animation: hero-loop-done var(--round) linear infinite both;
+}
+
 /* Gloss sweeping across the picture now and then */
 .hero-sheen {
   mix-blend-mode: screen;
