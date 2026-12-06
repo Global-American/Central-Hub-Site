@@ -119,7 +119,7 @@ export const brands = [
         text: "Export and import customs clearance for your air and ocean shipments.",
       },
     ],
-    bestFor: "Larger commercial shipments, pallets, and full (FCL) and shared (LCL) container loads",
+    bestFor: "Air and ocean commercial shipments, pallets, and full (FCL) and shared (LCL) container loads",
     url: BRAND_URLS.freight,
   },
   {
