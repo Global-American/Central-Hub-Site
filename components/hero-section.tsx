@@ -523,7 +523,19 @@ export default function HeroSection() {
                   : "opacity-0 translate-y-4 transform"
               }`}
             >
-              {slides[currentSlideIndex].title}{" "}
+              {/* The "It" of the strapline in the brand's orange, as in the
+                  itSmart logos */}
+              {slides[currentSlideIndex].title
+                .split(/\b(It)\b/)
+                .map((part, i) =>
+                  part === "It" ? (
+                    <span key={i} className="text-[#EB993C]">
+                      {part}
+                    </span>
+                  ) : (
+                    part
+                  ),
+                )}{" "}
               <span className="text-white">
                 {slides[currentSlideIndex].titleAccent}
               </span>
