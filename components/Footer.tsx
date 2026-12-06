@@ -202,7 +202,7 @@ export default function Footer() {
                 // Too long for half the column on most desktop widths, so
                 // these two take a row each instead of breaking in two.
                 { label: "Book a Shipment", href: "/bookingForm", wide: true },
-                { label: "Set Up Account", href: "/accountForm", wide: true },
+                { label: "Open an Account", href: "/accountForm", wide: true },
               ].map((link: { label: string; href: string; wide?: boolean }) => (
                 <div
                   key={link.label}

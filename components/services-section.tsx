@@ -104,35 +104,64 @@ export default function ServicesSection() {
               {/* Artwork comes first so it leads on phones; from lg up it
                   moves to the right on every other section */}
               <Reveal className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
-                <div
-                  className={`relative flex aspect-[4/3] w-full items-center justify-center [container-type:size] ${
-                    index % 2 === 0 ? "lg:order-last" : ""
-                  }`}
-                >
-                  {/* Every picture is animated; each fits itself in this box
-                      the way object-contain would */}
-                  {brand.art === "delivery" ? (
-                    <DeliveryArt alt={`${brand.name} illustration`} sizes={ART_SIZES} />
-                  ) : brand.art === "freight" ? (
-                    <FreightArt
-                      alt={`${brand.name} illustration`}
-                      sizes={ART_SIZES}
-                      vehicleSizes="(min-width: 1024px) 150px, 28vw"
-                    />
-                  ) : brand.art === "return" || brand.art === "fulfill" ? (
-                    <SceneArt
-                      scene={brand.art}
-                      alt={`${brand.name} illustration`}
-                      sizes={ART_SIZES}
-                    />
-                  ) : (
-                    <Image
-                      src={brand.image}
-                      alt={`${brand.name} illustration`}
-                      fill
-                      sizes={ART_SIZES}
-                      className="object-contain"
-                    />
+                <div className={index % 2 === 0 ? "lg:order-last" : ""}>
+                  <div className="relative flex aspect-[4/3] w-full items-center justify-center [container-type:size]">
+                    {/* Every picture is animated; each fits itself in this box
+                        the way object-contain would */}
+                    {brand.art === "delivery" ? (
+                      <DeliveryArt alt={`${brand.name} illustration`} sizes={ART_SIZES} />
+                    ) : brand.art === "freight" ? (
+                      <FreightArt
+                        alt={`${brand.name} illustration`}
+                        sizes={ART_SIZES}
+                        vehicleSizes="(min-width: 1024px) 150px, 28vw"
+                      />
+                    ) : brand.art === "return" || brand.art === "fulfill" ? (
+                      <SceneArt
+                        scene={brand.art}
+                        alt={`${brand.name} illustration`}
+                        sizes={ART_SIZES}
+                      />
+                    ) : (
+                      <Image
+                        src={brand.image}
+                        alt={`${brand.name} illustration`}
+                        fill
+                        sizes={ART_SIZES}
+                        className="object-contain"
+                      />
+                    )}
+                  </div>
+
+                  {/* Under the picture: some of what the service connects to */}
+                  {brand.integrations && (
+                    <div className="mt-6 text-center">
+                      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#EB993C]">
+                        Integrates with
+                      </p>
+                      <ul className="mt-3 flex flex-wrap justify-center gap-2">
+                        {brand.integrations.map((shop) => (
+                          <li
+                            key={shop.name}
+                            className="flex h-12 items-center gap-1.5 rounded-md border-2 border-[#1F447B] bg-white px-4"
+                          >
+                            <Image
+                              src={shop.logo}
+                              alt={shop.name}
+                              width={shop.width}
+                              height={shop.height}
+                              className="w-auto"
+                              style={{ height: shop.tall }}
+                            />
+                            {shop.after && (
+                              <span aria-hidden className="text-lg font-extrabold leading-none tracking-tight text-black">
+                                {shop.after}
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                 </div>
 

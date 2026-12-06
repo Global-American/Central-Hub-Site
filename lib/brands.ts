@@ -63,7 +63,18 @@ export const brands = [
     // A last paragraph under the features
     closing:
       "Whether you are shipping across town or around the world, partner with Global American for faster, more cost-effective parcel logistics.",
-    bestFor: "Parcels, cartons and express shipments",
+    bestFor: "Small or large shipments, loose cartons or pallets, domestic or international",
+    // Some of the shopping carts it connects to, shown under its picture:
+    // each one's logo (from Wikimedia Commons) and its size. `tall` is how
+    // high the logo is shown, in pixels, so that they all look as big as one
+    // another; `after` is a word that goes beside the logo.
+    integrations: [
+      { name: "Shopify", logo: "/logos/integrations/shopify.svg", width: 612, height: 192, tall: 24 },
+      { name: "TikTok Shop", logo: "/logos/integrations/tiktok.svg", width: 1000, height: 291, tall: 22, after: "Shop" },
+      { name: "Amazon", logo: "/logos/integrations/amazon.svg", width: 603, height: 182, tall: 22 },
+      { name: "eBay", logo: "/logos/integrations/ebay.svg", width: 1000, height: 401, tall: 22 },
+      { name: "WooCommerce", logo: "/logos/integrations/woocommerce.svg", width: 184, height: 48, tall: 16 },
+    ],
     url: BRAND_URLS.ship,
   },
   {

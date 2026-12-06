@@ -8,6 +8,7 @@ import { Truck } from "lucide-react";
 import HeroGlobe from "@/components/hero-globe";
 import HeroArtFx, { type ArtFx } from "@/components/hero-art-fx";
 import { HeroArtUnder } from "@/components/hero-art-loop";
+import { brands } from "@/lib/brands";
 // The pictures scripts/build-hero-fx.py writes are imported, not named by
 // their path: an imported picture's address has a hash of its contents in
 // it, so one that has been redrawn can never come back out of the image
@@ -240,14 +241,33 @@ const returnFx: ArtFx = {
   },
 };
 
+type Bullet = { title: string; text: string };
+
+// The Ship itSmart features as the /services page lists them (lib/brands.ts),
+// so the banner and that page cannot drift apart
+const shipBrand = brands.find((brand) => brand.name === "Ship itSmart");
+const shipFeatures: readonly (string | Bullet)[] = shipBrand?.features ?? [];
+
 const slides = [
   {
-    title: "Smart",
-    titleAccent: "Shipping.",
-    subtitle: "Global",
-    subtitleAccent: "Solutions.",
-    description:
-      "Global American’s parcel division, powered by Ship itSmart. UPS, FedEx and DHL on one platform: compare live rates, automate shipping rules, and track every package from pickup to delivery.",
+    title: "Smarter Parcel",
+    titleAccent: "Shipping,",
+    subtitle: "Powered by",
+    subtitleAccent: "Ship itSmart",
+    // The brand's own logo above the headline (the file's size, in px)
+    logo: { src: "/logos/ship-itsmart.png", alt: "Ship itSmart", width: 1477, height: 386 },
+    // A list in place of the one-line tagline: the multi-carrier point
+    // first, then the brand's features
+    bullets: [
+      {
+        title: "Multi-Carrier Solution",
+        text: "Access top global carriers, including UPS, FedEx, and DHL, all in one place.",
+      },
+      ...shipFeatures.filter(
+        (feature): feature is Bullet => typeof feature !== "string",
+      ),
+    ],
+    description: "",
     textColor: "text-white",
     label: "Shipping",
     graphic: shipBase.src,
@@ -428,9 +448,14 @@ export default function HeroSection() {
     };
   }, []);
 
-  // A slide whose description is a full paragraph rather than a one-line
-  // tagline gets smaller type and tighter gaps, so it still fits the banner.
-  const longCopy = slides[currentSlideIndex].description.length > 60;
+  // A slide with a logo and a list of points rather than a one-line tagline
+  // gets a smaller headline and tighter gaps, so it still fits the banner.
+  const slide = slides[currentSlideIndex];
+  const rich = Boolean(slide.bullets);
+  const fade =
+    titleAnimation === "animate-in"
+      ? "opacity-100 translate-y-0 transform"
+      : "opacity-0 translate-y-4 transform";
 
   return (
     <section
@@ -461,22 +486,41 @@ export default function HeroSection() {
       <div className="w-full px-6 sm:px-8 lg:px-20 xl:px-28 2xl:px-40 lg:[zoom:0.9] relative z-20 flex items-center h-full">
         <div
           className={`grid grid-cols-1 lg:grid-cols-[minmax(0,29rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,35rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] ${
-            longCopy ? "gap-5 sm:gap-10" : "gap-10"
+            rich ? "gap-5 sm:gap-8" : "gap-10"
           } lg:gap-8 xl:gap-10 items-center w-full`}
         >
           {/* Content Column */}
           <div
             className={`flex flex-col items-start text-left ${
-              longCopy ? "space-y-4 sm:space-y-6" : "space-y-6"
-            } lg:space-y-8 max-w-2xl lg:order-1`}
+              rich
+                ? "space-y-4 lg:[@media(min-height:860px)]:space-y-6"
+                : "space-y-6 lg:space-y-8"
+            } max-w-2xl lg:order-1`}
           >
+            {/* The brand's logo, on white like the header's */}
+            {slide.logo && (
+              <div
+                className={`rounded-full bg-white/95 shadow-md px-4 py-2 sm:px-5 sm:py-2.5 transition-all duration-500 ease-in-out ${fade}`}
+              >
+                <Image
+                  src={slide.logo.src}
+                  alt={slide.logo.alt}
+                  width={slide.logo.width}
+                  height={slide.logo.height}
+                  sizes="160px"
+                  priority
+                  className="h-6 sm:h-8 lg:[@media(min-height:860px)]:h-10 w-auto"
+                />
+              </div>
+            )}
+
             {/* Main title with animations */}
             <h1
               className={`text-2xl xs:text-3xl sm:text-4xl md:text-5xl ${
-                // On short desktop screens the headline steps down a size
-                // to leave room for the paragraph below the nav.
-                longCopy
-                  ? "lg:text-5xl xl:text-6xl [@media(min-height:860px)]:lg:text-6xl [@media(min-height:860px)]:xl:text-7xl"
+                // Sized so each half of the longer headline stays on one
+                // line of the text column
+                rich
+                  ? "lg:text-4xl xl:text-[2.75rem] 2xl:[@media(min-height:860px)]:text-[3.25rem]"
                   : "lg:text-6xl xl:text-7xl"
               } font-bold tracking-tight leading-tight ${
                 slides[currentSlideIndex].textColor
@@ -497,29 +541,40 @@ export default function HeroSection() {
               </span>
             </h1>
 
-            {/* Description text */}
-            <div
-              className={`transition-all duration-500 ease-in-out ${
-                titleAnimation === "animate-in"
-                  ? "opacity-100 translate-y-0 transform"
-                  : "opacity-0 translate-y-4 transform"
-              }`}
-            >
-              <p
-                className={`font-medium text-white ${
-                  longCopy
-                    ? "text-sm leading-snug [@media(max-height:700px)]:max-sm:text-[13px] sm:text-lg sm:leading-normal 2xl:text-xl"
-                    : "text-base sm:text-lg md:text-xl xl:text-2xl leading-relaxed"
-                }`}
-              >
-                {slides[currentSlideIndex].description}
-              </p>
+            {/* Description text, or the slide's list of points */}
+            <div className={`transition-all duration-500 ease-in-out ${fade}`}>
+              {slide.bullets ? (
+                // A phone has room for the titles only; from sm up each
+                // point is followed by its sentence. Desktop type steps up
+                // once the banner is tall enough to hold it.
+                <ul className="space-y-1.5 lg:space-y-1 lg:[@media(min-height:860px)]:space-y-1.5 font-medium text-white leading-snug text-[15px] sm:text-base lg:text-sm lg:[@media(min-height:860px)]:text-base 2xl:[@media(min-height:860px)]:text-lg">
+                  {slide.bullets.map((bullet) => (
+                    <li key={bullet.title} className="flex gap-2.5">
+                      <span
+                        aria-hidden
+                        className="mt-[0.5em] h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                      />
+                      <span>
+                        <strong className="font-bold">
+                          {bullet.title}
+                          <span className="max-sm:hidden">:</span>
+                        </strong>{" "}
+                        <span className="max-sm:hidden">{bullet.text}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-base sm:text-lg md:text-xl xl:text-2xl font-medium text-white leading-relaxed">
+                  {slide.description}
+                </p>
+              )}
             </div>
 
             {/* CTA Button */}
             <div
               className={`${
-                longCopy ? "pt-0 sm:pt-4" : "pt-4"
+                rich ? "pt-0 sm:pt-1" : "pt-4"
               } transition-all duration-500 ease-in-out ${
                 titleAnimation === "animate-in"
                   ? "opacity-100 translate-y-0 transform"
@@ -567,12 +622,13 @@ export default function HeroSection() {
                       }
                       data-active={index === currentSlideIndex}
                       className={`hero-art relative col-start-1 row-start-1 self-center justify-self-center lg:justify-self-end w-full ${
-                        // Beside a full paragraph, a phone's picture is capped
-                        // to the height left over once the nav, the text block
-                        // (about 440px with the slide tabs) and the tabs are
-                        // taken out of the 95vh banner.
-                        longCopy
-                          ? "max-w-[calc((95vh_-_440px)*var(--art-ratio))] sm:max-w-[calc(75vh*var(--art-ratio))]"
+                        // Under a logo and a list, the stacked layout's picture
+                        // is capped to the height left over once the nav, the
+                        // text block and the slide tabs (together about 490px
+                        // on a phone, 720px on a tablet) are taken out of the
+                        // 95vh banner.
+                        rich
+                          ? "max-w-[calc((95vh_-_490px)*var(--art-ratio))] sm:max-w-[calc((95vh_-_720px)*var(--art-ratio))]"
                           : "max-w-[calc(75vh*var(--art-ratio))]"
                       } lg:max-w-[calc(64vh*var(--art-ratio))] lg:translate-x-[var(--art-inset)] ${
                         index === currentSlideIndex

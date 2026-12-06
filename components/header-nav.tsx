@@ -69,7 +69,7 @@ const navLinks = [
   { href: "/about", label: "About Us" },
   { href: "/quote", label: "Quote" },
   { href: "/bookingForm", label: "Book a Shipment" },
-  { href: "/accountForm", label: "Set Up Account" },
+  { href: "/accountForm", label: "Open an Account" },
   { href: "/contact", label: "Contact Us" },
 ];
 
@@ -397,7 +397,7 @@ export default function HeaderNav() {
                   : "text-muted-foreground hover:text-[#EB993C]"
                 }`}
             >
-              Set Up Account
+              Open an Account
               {/* Active underline */}
               {isActiveLink("/accountForm") && (
                 <div className="absolute bottom-0 left-0 w-8 h-0.5 bg-[#1F447B] rounded-full"></div>
