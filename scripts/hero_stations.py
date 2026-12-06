@@ -39,8 +39,15 @@ The desk's station has a box fewer: the lone one at its near corner is gone,
 and the stack of two that stood at its right corner stands there instead
 (restack).
 
+The screen behind the desk is made like the one on Fulfillment's packing
+station: it ran a little over half way along the pad's far right edge, and
+now runs the whole of it, nearly twice as high, with the brand's logo large
+across it in place of its small lettering (big_screen).
+
 Used by build-hero-fx.py.
 """
+
+import os
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -91,6 +98,19 @@ DROP = ISO_Y / ISO_X
 # the side of the desk and not of the desk's corner.
 LONE_BOX, STACK = (1167, 371), (1301, 273)
 STACK_NUDGE = (10, -6)
+
+# The screen behind the desk, as the artwork has it: a point on it, the
+# colour of its face, the columns its lettering is in, and a column between
+# them to copy (without its lettering) for the screen's new length. Then how
+# much longer the screen gets (across, down: along the pad's edge, and a
+# whole number of pixels down, so that its end stays as sharp as it was) and
+# how much higher, and the logo that goes on it: how much of the face's
+# length it takes.
+SCREEN, FACE = (1203, 173), (10, 146, 188)
+SCREEN_LETTERS, SCREEN_COLUMN = (1160, 1237), 1199
+SCREEN_LONGER, SCREEN_HIGHER = (70, 41), 70
+LOGO = os.path.join(os.path.dirname(__file__), "..", "public", "logos", "return-itsmart.png")
+LOGO_SHARE = 0.9
 
 # The lettering on the truck's side, as the artwork has it: the columns it
 # is in, the top of the side and the top of the dark band along its foot
@@ -328,7 +348,96 @@ def restack(station, bare, edge):
     sys_, sxs = np.where(stack)
     dx = round((xs.min() + xs.max()) / 2 - (sxs.min() + sxs.max()) / 2) + STACK_NUDGE[0]
     dy = ys.max() - sys_.max() + STACK_NUDGE[1]
-    return over(out, np.roll(np.roll(layer, dy, 0), dx, 1))
+    return over(out, slide(layer, (dx, dy)))
+
+
+def slide(part, by):
+    """A picture moved (across, down)."""
+    return np.roll(np.roll(part, by[1], 0), by[0], 1)
+
+
+def big_screen(station, bare, edge):
+    """The desk's station with its screen run on to the pad's right corner
+    and made higher, and the brand's logo across it. The station comes back
+    SCREEN_HIGHER rows taller than its window, at the top.
+
+    The screen is the same all the way along but for its two ends and its
+    lettering: its left end stays, its right end moves along, and what is
+    between them is one column of it (without its lettering) drawn again and
+    again, each a little lower than the last. It is the same all the way up
+    too, but for its top and its foot: every column gets its middle row
+    again and again."""
+    x0, y0 = window(PADS[DESK])[:2]
+    seed = np.zeros(station.shape[:2], bool)
+    seed[SCREEN[1] - y0, SCREEN[0] - x0] = True
+    screen = joined(on(station, bare, edge), seed)
+    high, wide = station.shape[:2]
+    rows, cols = np.mgrid[0:high, 0:wide]
+    first, last = SCREEN_LETTERS[0] - x0, SCREEN_LETTERS[1] - x0
+    # The face, well inside its frame and the shading along its edges: all
+    # one colour there, but for the lettering
+    top = np.argmax(screen, axis=0)
+    foot = high - 1 - np.argmax(screen[::-1], axis=0)
+    face = screen & (rows >= top[None, :] + 8) & (rows <= foot[None, :] - 9)
+    own = station.copy()
+    own[~screen, 3] = 0
+    # The column to copy, with its colours weighted by how solid they are,
+    # so that it can be drawn part of a pixel lower
+    at = SCREEN_COLUMN - x0
+    column = own[:, at].astype(float)
+    column[face[:, at], :3] = FACE
+    column[:, :3] *= column[:, 3:] / 255
+    longer = np.zeros_like(station)
+    for col in range(first, last + SCREEN_LONGER[0] + 1):
+        up = np.arange(high) - (col - at) * DROP
+        drawn = np.stack([np.interp(up, np.arange(high), column[:, c], left=0, right=0) for c in range(4)], axis=1)
+        solid = drawn[:, 3:]
+        drawn[:, :3] = np.where(solid > 0, drawn[:, :3] * 255 / np.maximum(solid, 1e-6), 0)
+        longer[:, col] = np.clip(np.round(drawn), 0, 255)
+    left = screen & (cols < first)
+    longer[left] = station[left]
+    right = own.copy()
+    right[:, : last + 1, 3] = 0
+    right = slide(right, SCREEN_LONGER)
+    longer[right[..., 3] > 0] = right[right[..., 3] > 0]
+    # Higher: the top of each column stays where it is in a taller picture,
+    # and its foot goes down with the pad
+    more = SCREEN_HIGHER
+    higher = np.zeros((high + more, wide, 4), np.uint8)
+    middle = {}
+    for col in range(wide):
+        there = np.where(longer[:, col, 3] > 0)[0]
+        if len(there):
+            cut = (there.min() + there.max()) // 2
+            middle[col] = cut + more / 2
+            higher[: cut + 1, col] = longer[: cut + 1, col]
+            higher[cut + 1 : cut + 1 + more, col] = longer[cut, col]
+            higher[cut + 1 + more :, col] = longer[cut + 1 :, col]
+    out = np.zeros_like(higher)
+    out[more:] = station
+    gone = grow(screen, 1)
+    out[more:][gone] = bare[gone]
+    out = over(out, higher)
+    # The logo, in the middle of the face and leaning with it: as long as
+    # LOGO_SHARE of the face, and as high as that makes it on a wall (which
+    # is seen at a slant, so its length is ISO_X as wide)
+    f0, f1 = np.where(face.any(axis=0))[0][[0, -1]]
+    f1 += SCREEN_LONGER[0]
+    cx = (f0 + f1) / 2
+    cy = middle[int(cx)] + (cx - int(cx)) * DROP
+    logo = Image.open(LOGO).convert("RGBA")
+    logo = logo.crop(logo.getbbox())
+    across = LOGO_SHARE * (f1 - f0 + 1)
+    tall = logo.height * across / logo.width / ISO_X
+    logo = logo.resize((round(across * SS), round(tall * SS)), Image.LANCZOS)
+    ox, oy = (cx - across / 2) * SS, (cy - tall / 2) * SS
+    leaning = logo.transform(
+        (wide * SS, (high + more) * SS),
+        Image.AFFINE,
+        (1, 0, -ox, -DROP, 1, DROP * (ox + logo.width / 2) - oy),
+        Image.BICUBIC,
+    )
+    return over(out, np.array(leaning.reduce(SS)))
 
 
 # --- the phone's station --------------------------------------------------
@@ -425,7 +534,8 @@ def arrange(a, original, order_art, hand):
         if pad == TRUCK:
             station = turn_truck(station, bare, edge)
         if pad == DESK:
-            station = restack(station, bare, edge)
+            # (the stack stood where the screen now runs, so it moves first)
+            station = big_screen(restack(station, bare, edge), bare, edge)
         if to:
             put.append((station, to))
         out[where, 3] = 0
@@ -439,6 +549,7 @@ def arrange(a, original, order_art, hand):
     now = np.zeros(a.shape[:2], bool)
     for station, to in put:
         x0, y0, x1, y1 = window(PADS[to])
+        y0 = y1 - station.shape[0]  # (the desk's is taller than its window)
         layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
         layer.paste(Image.fromarray(station), (x0, y0))
         img.alpha_composite(layer)

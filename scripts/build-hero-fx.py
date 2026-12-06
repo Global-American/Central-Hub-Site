@@ -17,7 +17,9 @@ Writes public/hero-variation-smart/fx/ (see components/hero-art-fx.tsx):
                           are changed round: the desk goes top left (with
                           a box fewer: the stack of two from its right
                           corner stands where the lone box at its near
-                          corner did), the
+                          corner did, and its screen is as big as
+                          Fulfillment's: the whole length of the pad's
+                          edge, with the brand's logo across it), the
                           warehouse top right, the truck bottom right
                           (turned to face the other way), and bottom left
                           Fulfillment's man at his phone takes the

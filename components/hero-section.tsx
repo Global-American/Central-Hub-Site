@@ -564,7 +564,7 @@ export default function HeroSection() {
           with a truck at the front of it, so the bar also says when the
           banner will move on; the slides before it stay full. (The fill is
           keyed by the slide, so it starts again from empty on every change.) */}
-      <div className="absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-stretch gap-1 rounded-2xl border border-white/15 bg-white/[0.06] p-1.5 backdrop-blur-md sm:bottom-7 sm:gap-1.5 sm:p-2">
+      <div className="absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-stretch gap-1 rounded-2xl border-2 border-white/95 bg-white/[0.06] p-1.5 backdrop-blur-md sm:bottom-7 sm:gap-1.5 sm:p-2">
         {slides.map((slide, index) => {
           const active = index === currentSlideIndex;
           const slideMs = { "--slide-ms": `${SLIDE_MS + FADE_MS}ms` } as React.CSSProperties;
@@ -574,20 +574,20 @@ export default function HeroSection() {
               onClick={() => goToSlide(index)}
               aria-label={`Go to ${slide.label} slide`}
               aria-current={active ? "true" : undefined}
-              className={`group relative w-[4.75rem] rounded-xl px-2.5 pt-2 pb-2.5 text-left outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-white/70 sm:w-[7.25rem] sm:px-3 ${
+              className={`group relative w-[4.75rem] rounded-xl px-2 pt-2 pb-2.5 text-left outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-white/70 sm:w-[7.25rem] sm:px-3 ${
                 active ? "bg-white/15" : "hover:bg-white/10"
               }`}
             >
               <span className="flex items-baseline gap-1.5">
                 <span
-                  className={`hidden text-[10px] font-semibold tabular-nums transition-colors duration-300 sm:inline ${
+                  className={`hidden text-[10px] font-bold tabular-nums transition-colors duration-300 sm:inline ${
                     active ? "text-accent" : "text-white/40"
                   }`}
                 >
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <span
-                  className={`text-[11px] font-medium tracking-wide transition-colors duration-300 sm:text-[13px] ${
+                  className={`text-[11px] font-bold transition-colors duration-300 sm:text-[13px] sm:tracking-wide ${
                     active ? "text-white" : "text-white/65 group-hover:text-white/90"
                   }`}
                 >
