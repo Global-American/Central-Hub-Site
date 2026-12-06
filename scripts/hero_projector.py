@@ -5,17 +5,17 @@ standing in it. The page now floats its own spinning globe over the spot (the
 same one as the Returns and Fulfillment slides), so this takes the ring and
 the dotted globe out and draws a projector for that globe to come from: a
 plate on the floor, a drum of light panels, a dotted dish with a lit lens,
-four pylons round it and a cone of light going up. The artwork's own map pin
-is kept, standing on the lens.
+four pylons round it and a cone of light going up. The artwork's own map pin,
+which stood in the middle of the ring, goes with it.
 
 Used by build-hero-fx.py. Drawn in "ground units" on the artwork's isometric
 floor (see hero_iso.py).
 """
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 
-from hero_iso import ROUND_X, ROUND_Y, SS, Canvas, arc, grow, label_from
+from hero_iso import ROUND_X, ROUND_Y, SS, Canvas, arc
 
 # The middle of the projector on the floor, and the globe the page floats
 # over it: centre x, y and diameter, all in artwork pixels. Keep the globe in
@@ -144,38 +144,13 @@ def draw_beam(c):
     c.add(layer, blur=0.8)
 
 
-def cut_pin(a):
-    """The artwork's map pin, lifted out: (picture, x and y of its tip in it)."""
-    R, G, B, A = [a[..., i].astype(int) for i in range(4)]
-    orange = (A > 200) & (R > 150) & (R - B > 60) & (G > 40)
-    ys, xs = np.mgrid[0 : a.shape[0], 0 : a.shape[1]]
-    orange &= (abs(xs - CENTRE[0]) < 60) & (ys > 280) & (ys < 440)
-    y, x = np.argwhere(orange)[np.argmax(np.argwhere(orange)[:, 0])]
-    own = label_from(orange, (x, y - 4))
-    ys, xs = np.where(own)
-    x0, y0, x1, y1 = xs.min() - 6, ys.min() - 6, xs.max() + 7, ys.max() + 7
-    own = own[y0:y1, x0:x1]
-    # A few of the old globe's dots sat on its edge: close the nicks they
-    # leave, and give those pixels the orange next to them
-    whole = ~grow(~grow(own, 3), 3)
-    colours = np.where(own[..., None], a[y0:y1, x0:x1, :3], 0).astype(np.uint8)
-    for _ in range(6):
-        spread = np.array(Image.fromarray(colours).filter(ImageFilter.MaxFilter(3)))
-        colours = np.where(colours.any(axis=2, keepdims=True), colours, spread)
-    edge = Image.fromarray((whole * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.7))
-    pin = np.dstack([colours, np.array(edge)])
-    tip = np.argwhere(whole)[np.argmax(np.argwhere(whole)[:, 0])]
-    return Image.fromarray(pin), (int(tip[1]), int(tip[0]))
-
-
 def swap_hub(art, old):
     """The artwork with its ring and dotted globe (the area `old`) taken out
     and the projector put in.
 
     Returns the new artwork and what now stands in the way of anything behind
-    the projection: the projector, the pin and the globe's disc (0 to 255).
+    the projection: the projector and the globe's disc (0 to 255).
     """
-    pin, tip = cut_pin(art)
     a = art.copy()
     a[old] = 0
     # ... and the few dots of the old globe that stood apart from the rest
@@ -197,14 +172,9 @@ def swap_hub(art, old):
     solid = base.flat()
     out.alpha_composite(solid, box[:2])
     out.alpha_composite(beam.flat(), (box[0], GLOBE[1]))
-    at = (CENTRE[0] - tip[0], CENTRE[1] - COLLAR_TOP + 2 - tip[1])
-    out.alpha_composite(pin, at)
 
     blocked = np.zeros(a.shape[:2], float)
     blocked[spot] = np.array(solid.getchannel("A"))
-    pin_alpha = np.array(pin.getchannel("A"))
-    held = blocked[at[1] : at[1] + pin.height, at[0] : at[0] + pin.width]
-    held[:] = np.maximum(held, pin_alpha)
     # The globe is a hologram: what passes behind it shows through faintly
     ys, xs = np.mgrid[0 : a.shape[0], 0 : a.shape[1]]
     far = ((xs - gx) ** 2 + (ys - gy) ** 2) ** 0.5

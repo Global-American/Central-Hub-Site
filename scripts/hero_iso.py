@@ -122,3 +122,24 @@ def grow(m, r):
         for dx in range(-r, r + 1):
             out |= np.roll(np.roll(m, dy, 0), dx, 1)
     return out
+
+
+def wall_logo(path, across, drop):
+    """A logo as it looks on a wall that runs down to the right, dropping
+    `drop` a pixel across: `across` pixels long, and as high as that makes
+    it there (a wall is seen at a slant, so what is on it is ISO_X as wide).
+    Its uprights stay upright. Returns the picture, and where its corner is
+    from the middle of the logo."""
+    logo = Image.open(path).convert("RGBA")
+    logo = logo.crop(logo.getbbox())
+    tall = logo.height * across / logo.width / ISO_X
+    logo = logo.resize((round(across * SS), round(tall * SS)), Image.LANCZOS)
+    wide, high = int(across) + 4, int(tall + abs(drop) * across) + 4
+    ox, oy = (wide * SS - logo.width) / 2, (high * SS - logo.height) / 2
+    leaning = logo.transform(
+        (wide * SS, high * SS),
+        Image.AFFINE,
+        (1, 0, -ox, -drop, 1, drop * (ox + logo.width / 2) - oy),
+        Image.BICUBIC,
+    )
+    return np.array(leaning.reduce(SS)), (-wide / 2, -high / 2)

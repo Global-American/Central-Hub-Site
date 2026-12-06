@@ -20,7 +20,7 @@ import numpy as np
 from PIL import Image
 
 import hero_order_phone as order
-from hero_iso import ISO_X, ISO_Y, grow, label_from
+from hero_iso import ISO_X, ISO_Y, grow, label_from, wall_logo
 
 # The pad: the box it is in, and the box all that stands on it is in
 PAD = (148, 190, 520, 425)
@@ -272,9 +272,11 @@ def lettering(a, ends):
     return hole, layer
 
 
-def lift_warehouse(a):
+def lift_warehouse(a, logo=None):
     """The warehouse on its own, turned to stand along the pad's other far
-    edge: a picture the size of the artwork."""
+    edge: a picture the size of the artwork. With `logo` (a picture's path),
+    that goes on its side in place of the artwork's lettering: the Returns
+    picture has this warehouse too, under its own brand (hero_stations.py)."""
     mask, ends = find_warehouse(a)
     gone = hidden(a, mask)
     out = np.where(mask[..., None], a, 0).astype(np.uint8)
@@ -302,6 +304,15 @@ def lift_warehouse(a):
     xs = np.where(hole.any(axis=0))[0]
     middle = (xs.min() + xs.max() + 1) / 2
     there = MIRROR + 1 - middle
+    if logo:
+        # Where the lettering was: as long as it, and half way up its band
+        up = (LETTERS_UP[0] + LETTERS_UP[1]) / 2
+        layer, (dx, dy) = wall_logo(logo, xs.max() + 1 - xs.min(), LETTERS_CLIMB)
+        img.alpha_composite(
+            Image.fromarray(layer),
+            (round(there + dx), round(ends[int(middle)] - up + dy)),
+        )
+        return img
     lean = 2 * LETTERS_CLIMB
     img.alpha_composite(
         Image.fromarray(letters).transform(

@@ -1,16 +1,26 @@
 """The Returns picture's stations.
 
 The artwork has its truck top left, its returns desk top right, its scanner
-bottom left and its warehouse bottom right. On the page it has:
+bottom left and its warehouse floor bottom right. On the page it has:
   top left      the returns desk
-  top right     the warehouse
-  bottom right  the truck, turned round to face the bottom left
+  top right     the warehouse floor (racks, a forklift, people sorting)
+  bottom right  a warehouse, seen from outside: Fulfillment's
+                (hero_warehouse.py), with this brand's logo on its side and
+                the same forklift at its door. Returned parcels are thrown
+                to it from the van
   bottom left   a man booking a return on his phone, in place of the
                 scanner: the Fulfillment picture's man placing an order
                 (hero_order_phone.py), with his trolley and roller table.
                 The phone says RETURN BOOKED, and is a picture of its own,
                 with another that says RETURN RECEIVED: on the page it turns
                 over (components/hero-art-loop.tsx)
+
+The truck has no pad: it is a van that waits on the ground beside the man at
+his phone, and on the page drives off past the warehouse with what he is
+sending back (hero-art-loop.tsx). It is a picture of its own, and it is
+Fulfillment's truck (hero_delivery.py: whole, with the wheel a box hid put
+back and a shadow of its own) with this brand's logo on its side: reletter.
+The artwork's own truck goes, with the trolley and the boxes beside it.
 
 The pads in both pictures are the one drawing, so a station fits the place
 of any other to the pixel, and the circuit lines that run up to a pad run up
@@ -26,14 +36,9 @@ edges of. And where a station is lifted off, the lines beside it are run on
 a little under where its pad was, so there is no seam along the edge of the
 pad that comes.
 
-Turning the truck round is its picture left to right: the boxes beside it
-then trade the colours of their two sides (every box is lit from the left),
-and the lettering on its side, which would read backwards, is lifted off
-first and put back leaning the other way (as on the Freight slide's plane:
-build-hero-plane.py).
-
-Two lines ran in behind the warehouse's racks and showed between their
-shelves. Now they run in behind the truck instead: see LINES.
+Two lines ran in behind the warehouse floor's racks and showed between their
+shelves. Now they run in behind the warehouse that stands there instead: see
+LINES.
 
 The desk's station has a box fewer: the lone one at its near corner is gone,
 and the stack of two that stood at its right corner stands there instead
@@ -53,8 +58,9 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 import hero_order_phone as order
-from hero_delivery import standing, tick, turn_trolley
-from hero_iso import ISO_X, ISO_Y, SS, grow
+from hero_delivery import fill_holes, standing, tick
+from hero_iso import ISO_X, ISO_Y, SS, grow, label_from, wall_logo
+from hero_warehouse import lift_warehouse, stand_forklift
 
 # The four pads, in this picture and in Fulfillment's: the column each
 # starts in, and the row the near corner of its top is in. Each is WIDE
@@ -75,13 +81,17 @@ ORDER_PADS = {
 WIDE, HIGH, DEEP = 361, 300, 20
 # How thick a pad is, and how far above its near corner the far one is
 THICK, ACROSS = 18, 201
-# Where each station goes
+# Where each station goes (the truck's goes nowhere)
 MOVES = (
-    ("top left", "bottom right"),
+    ("top left", None),
     ("bottom right", "top right"),
     ("top right", "top left"),
 )
-TRUCK, PHONE, DESK = "top left", "bottom left", "top right"
+PHONE, DESK = "bottom left", "top right"
+# Where the warehouse goes, and the pad it stands on in Fulfillment's picture
+WAREHOUSE, WAREHOUSE_FROM = "bottom right", "top left"
+# The van as it waits beside the man at his phone: the corner of its picture
+VAN = (481, 646)
 # A pad no line runs under the near edges of, and Fulfillment's bare one
 CLEAN, BARE = "bottom left", "top right"
 # The lines are pure white, and nothing else beside a pad is
@@ -112,13 +122,8 @@ SCREEN_LONGER, SCREEN_HIGHER = (70, 41), 70
 LOGO = os.path.join(os.path.dirname(__file__), "..", "public", "logos", "return-itsmart.png")
 LOGO_SHARE = 0.9
 
-# The lettering on the truck's side, as the artwork has it: the columns it
-# is in, the top of the side and the top of the dark band along its foot
-# (each a point and how far it drops a pixel across), the side's colour and
-# the lettering's two inks
-LETTERS_X = (222, 344)
-SIDE_TOP, SIDE_FOOT = ((219, 175), 0.551), ((219, 236), 0.533)
-SIDE, NAVY, ORANGE = (48, 189, 245), (17, 84, 150), (251, 164, 51)
+# The colour of the side of a truck's box
+SIDE = (48, 189, 245)
 
 # The phone's words (bottom line first, as hero_order_phone.py has them)
 BOOKED = (("BOOKED", 10.5), ("RETURN", 30.5))
@@ -127,9 +132,9 @@ RECEIVED = (("RECEIVED", 10.5), ("RETURN", 30.5))
 # Lines to put right, once the stations are off (see mend_lines): how thick
 # each is, the points it goes through from where it is last whole, and the
 # box what is left of it beyond there is in, which is drawn afresh. They are
-# the two that ran in behind the warehouse's racks and showed between their
-# shelves: now each runs straight on down the floor's axis, in behind the
-# truck (the first behind its box, the second behind its cab).
+# the two that ran in behind the warehouse floor's racks and showed between
+# their shelves: now each runs straight on down the floor's axis, in behind
+# the warehouse (the first behind its roof, the second behind its wall).
 LINES = (
     (6, ((1040, 695.5), (1064, 695.5 + 24 * DROP)), (1043, 692, 1070, 712)),
     (4.6, ((972, 721.7), (1042, 721.7 + 70 * DROP)), (983, 722, 1040, 737)),
@@ -267,54 +272,39 @@ def over(under, layer):
     return np.array(img)
 
 
-# --- the truck, turned round ----------------------------------------------
+# --- the van ----------------------------------------------------------------
 
 
-def lettering(station):
-    """The lettering on the truck's side, lifted off it: the station with
-    the side plain there, the lettering on its own (for each pixel, how much
-    of an ink it takes to get from the side's colour to the picture's), and
-    the column its middle is in."""
-    x0, y0 = window(PADS[TRUCK])[:2]
-    rows, cols = np.mgrid[0 : station.shape[0], 0 : station.shape[1]]
-    xs, ys = cols + x0, rows + y0
-    line = lambda at, drop: at[1] + (xs - at[0]) * drop
-    band = (xs >= LETTERS_X[0]) & (xs < LETTERS_X[1])
-    band &= (ys > line(*SIDE_TOP) + 5) & (ys < line(*SIDE_FOOT) - 2)
-    rgb = station[..., :3].astype(float)
-    ink = band & (np.abs(rgb - SIDE).max(axis=2) > 20)
-    hole = grow(ink, 2) & band
-    letters = np.zeros(station.shape, np.uint8)
-    for colour in (NAVY, ORANGE):
-        towards = np.array(colour, float) - SIDE
-        share = ((rgb - SIDE) * towards).sum(axis=2) / (towards**2).sum()
-        mine = hole & (share > 0.08) & (share * 255 > letters[..., 3])
-        letters[mine, :3] = colour
-        letters[mine, 3] = np.clip(share[mine] * 255, 0, 255)
-    plain = station.copy()
-    plain[hole, :3] = SIDE
-    inked = np.where(ink.any(axis=0))[0]
-    return plain, letters, (inked.min() + inked.max()) / 2
-
-
-def turn_truck(station, bare, edge):
-    """The truck's station with all that stands on it turned round to face
-    the bottom left."""
-    plain, letters, middle = lettering(station)
-    things = plain.copy()
-    things[~on(station, bare, edge), 3] = 0
-    out = over(bare, turn_trolley(things))
-    # The lettering goes where the side now is, leaning the other way (its
-    # uprights stay upright)
-    across = (WIDE - 1 - middle) - middle
-    lean = 2 * DROP
-    turned = Image.fromarray(letters).transform(
-        (WIDE, HIGH + DEEP),
-        Image.AFFINE,
-        (1, 0, -across, lean, 1, -lean * (across + middle)),
-        Image.BICUBIC,
-    )
-    return over(out, np.array(turned))
+def reletter(truck):
+    """Fulfillment's truck, on its own, with this brand's logo on its side
+    in place of that brand's lettering: as long as the lettering was, in the
+    middle of where it was, and leaning with the side."""
+    rgb = truck[..., :3].astype(int)
+    flat = (np.abs(rgb - SIDE).max(axis=2) < 14) & (truck[..., 3] > 250)
+    # The side is the biggest piece of its colour (the roof is paler)
+    side, todo = None, flat.copy()
+    while todo.any():
+        y, x = np.argwhere(todo)[0]
+        part = label_from(flat, (int(x), int(y)))
+        todo &= ~part
+        if side is None or part.sum() > side.sum():
+            side = part
+    # The lettering is what the side encloses
+    whole = fill_holes(side)
+    ink = whole & ~side
+    out = truck.copy()
+    out[grow(ink, 2) & whole, :3] = SIDE
+    ys, xs = np.where(ink)
+    # How much the side drops a pixel across: its top edge says
+    cols = np.arange(xs.min(), xs.max() + 1)
+    drop = np.polyfit(cols, np.argmax(side[:, cols], axis=0), 1)[0]
+    cx = (xs.min() + xs.max() + 1) / 2
+    level = ys - drop * (xs - cx)
+    cy = (level.min() + level.max() + 1) / 2
+    layer, (dx, dy) = wall_logo(LOGO, xs.max() + 1 - xs.min(), drop)
+    img = Image.fromarray(out)
+    img.alpha_composite(Image.fromarray(layer), (round(cx + dx), round(cy + dy)))
+    return np.array(img)
 
 
 # --- the desk's boxes -----------------------------------------------------
@@ -510,29 +500,33 @@ def mend_lines(a):
 # --- all of it ------------------------------------------------------------
 
 
-def arrange(a, original, order_art, hand):
+def arrange(a, original, order_art, hand, truck, card):
     """a: the Returns artwork. original: the Fulfillment artwork as it came
-    (the "it" on its phone goes on this one). order_art: that artwork with
-    its truck's pad bare and the man at his phone, and hand: his hand, which
-    goes in front of the phone (its picture, and its corner there), both
-    from hero_delivery.take_delivery.
+    (the "it" on its phone goes on this one, and its warehouse is this one's
+    too). order_art: that artwork with its truck's pad bare and the man at
+    his phone, hand: his hand, which goes in front of the phone (its
+    picture, and its corner there), and truck: its truck on its own, all
+    from hero_delivery.take_delivery. card: the Fulfill itSmart card picture
+    (for the forklift at the warehouse's door).
 
     Returns the artwork with its stations as the top of this file has them,
-    a mask of where they are, and the phone's pictures: name -> (picture,
-    the corner of its box in the artwork)."""
+    a mask of where they are, and the pictures of the phone and the van:
+    name -> (picture, the corner of its box in the artwork)."""
     edge = near_edge(a)
     bare = bare_pad(a, order_art, edge)
     clean = crop(a, PADS[CLEAN])
     cols = np.arange(WIDE)
     out = a.copy()
     put = [(phone_station(order_art, bare, edge), PHONE)]
+    # The warehouse and its forklift, as they stand on Fulfillment's pad
+    warehouse = lift_warehouse(original, LOGO)
+    stand_forklift(warehouse, card)
+    put.append((over(bare, crop(np.array(warehouse), ORDER_PADS[WAREHOUSE_FROM])), WAREHOUSE))
     for pad, to in MOVES + ((PHONE, None),):
         where, station = lift(a, pad, edge)
         # Its outline along the bottom, as the clean pad has it
         for up in range(3):
             station[edge - up, cols] = clean[edge - up, cols]
-        if pad == TRUCK:
-            station = turn_truck(station, bare, edge)
         if pad == DESK:
             # (the stack stood where the screen now runs, so it moves first)
             station = big_screen(restack(station, bare, edge), bare, edge)
@@ -563,5 +557,6 @@ def arrange(a, original, order_art, hand):
         "phone-booked": (booked, there(order.PHONE_AREA[:2])),
         "phone-received": (received, there(order.PHONE_AREA[:2])),
         "hand": (hand[0], there(hand[1])),
+        "truck": (reletter(truck), VAN),
     }
     return np.array(img), now, parts

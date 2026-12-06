@@ -28,7 +28,7 @@ export const brands = [
     // are divisions; the other cards show `description`.
     division: "Parcel Division",
     divisionDescription:
-      "A high-speed, multi-carrier shipping platform that connects directly to UPS, FedEx, DHL, and major e-commerce platforms—helping businesses automate order fulfillment and lock in competitive parcel rates in seconds.",
+      "Ship itSmart powers Global American’s parcel division. Our multi-carrier platform connects you to leading global carriers, including UPS, FedEx, and DHL. The advanced quoting engine displays real-time pricing in seconds, allowing you to secure the most competitive rates for every shipment. With live tracking and automated shipping rules, Ship itSmart streamlines your parcel operations with unparalleled speed and precision. For smarter, more efficient domestic and international shipping solutions, choose Global American as your logistics partner.",
     // Colour of the division name on the homepage card
     divisionColor: "text-[#0F539A]",
     color: "bg-gradient-to-br from-[#EB993C] to-[#d88730]",

@@ -12,19 +12,19 @@ Writes public/hero-variation-smart/fx/ (see components/hero-art-fx.tsx):
                           for the page's globe in place of the ring and
                           dotted globe (hero_projector.py), Returns and
                           Fulfillment a circuit board in place of the cog
-                          (hero_circuit_board.py). Returns' truck has the
-                          front of its box filled in (the artwork leaves it
-                          see-through over the cab), and its stations
+                          (hero_circuit_board.py). Returns' stations
                           are changed round: the desk goes top left (with
                           a box fewer: the stack of two from its right
                           corner stands where the lone box at its near
                           corner did, and its screen is as big as
                           Fulfillment's: the whole length of the pad's
                           edge, with the brand's logo across it), the
-                          warehouse top right, the truck bottom right
-                          (turned to face the other way), and bottom left
-                          Fulfillment's man at his phone takes the
-                          scanner's place (hero_stations.py). Fulfillment
+                          warehouse floor top right, Fulfillment's
+                          warehouse bottom right (with this brand's logo
+                          on it), and bottom left Fulfillment's man at
+                          his phone takes the scanner's place; its truck
+                          goes, for a van that is a picture of its own
+                          (hero_stations.py). Fulfillment
                           also gets the
                           man placing an order on a phone from its card
                           picture, in place of the worker and the tall phone
@@ -46,7 +46,9 @@ Writes public/hero-variation-smart/fx/ (see components/hero-art-fx.tsx):
   return-<part>.png       the phone on Returns' bottom left station
                           (hero_stations.py): saying RETURN BOOKED
                           (phone-booked) and RETURN RECEIVED
-                          (phone-received), and the hand in front of it
+                          (phone-received), and the hand in front of it.
+                          Then the van that waits beside it (truck) and
+                          the parcel it throws to the warehouse
   <slide>-<vehicle>.png   each vehicle on its own, cropped to its box
                           (Shipping's plane with the pad it stood on taken
                           out of its edges: hero_landing_pad.py)
@@ -62,16 +64,22 @@ Run it again whenever a hero picture changes, then update the sprite boxes it
 prints into the slide configs in components/hero-section.tsx.
 
     python3 scripts/build-hero-fx.py      (needs numpy and Pillow)
+
+With slides named after it, only their files are written (the others are
+still worked out, as Returns is made from Fulfillment's parts):
+
+    python3 scripts/build-hero-fx.py return fulfil
 """
 
 import os
+import sys
 from collections import deque
 
 import numpy as np
 from PIL import Image, ImageFilter
 
 from hero_circuit_board import find_traces, swap_cog
-from hero_delivery import fill_box_front, take_delivery
+from hero_delivery import take_delivery
 from hero_iso import ISO_X
 from hero_landing_pad import RIM, lift_plane
 from hero_order_phone import swap_worker
@@ -84,9 +92,9 @@ ROOT = os.path.join(os.path.dirname(__file__), "..", "public", "hero-variation-s
 OUT = os.path.join(ROOT, "fx")
 CARDS = os.path.join(ROOT, "..", "card-thumbnails")
 
-
-# A point on the side of the Returns picture's truck
-RETURN_TRUCK = (280, 239)
+# The slides to write the files of (ship, freight, return, fulfil): all, if
+# none is named
+ONLY = tuple(sys.argv[1:])
 
 # The parcels being carried in the Shipping picture, the courier's and the
 # one on the back of the scooter: the middle of the side of each that faces
@@ -154,6 +162,8 @@ def white(alpha):
 def save(img, name, kind="PNG", **options):
     """Write the file whole or not at all: the site imports these pictures,
     and a dev server that is running reads them as soon as they change."""
+    if ONLY and not name.startswith(ONLY):
+        return
     path = os.path.join(OUT, name)
     img.save(path + ".part", kind, **options)
     os.replace(path + ".part", path)
@@ -298,12 +308,15 @@ def main():
         station = np.zeros(art.shape[:2], bool)
         parts = {}
         if key == "return":
-            # The front of its truck's box, which the artwork leaves open
-            art = fill_box_front(art, RETURN_TRUCK)
-            # ... and then its stations are changed round, and the man at
-            # his phone takes the scanner's place: the phone is a picture of
-            # its own here too
-            art, station, parts = arrange(art, ordered, delivery[0], delivery[1]["hand"])
+            # Its stations are changed round, Fulfillment's warehouse and
+            # its man at his phone take the places of two of them, and its
+            # truck goes: the phone is a picture of its own here too, and so
+            # are the van (Fulfillment's truck) and the parcel it throws
+            moving = delivery[1]
+            art, station, parts = arrange(
+                art, ordered, delivery[0], moving["hand"], moving["truck"][0], card
+            )
+            parts["parcel"] = moving["parcel"]
         if key == "fulfil":
             bare, parts = delivery
             art, station = swap_desk(bare)

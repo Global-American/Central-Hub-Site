@@ -1041,7 +1041,8 @@ select:not([multiple]):not([size]):not(.appearance-none) {
 /* The round of the stations (components/hero-art-loop.tsx): a light, then a
    parcel, going from one to the next on a ring on the ground under the
    picture, and the truck that takes the parcel the last of the way to the
-   phone. A round is --round long. The moving parts' keyframes (hero-loop-*)
+   phone (or the van that starts the round, and throws its parcel to the
+   next station). A round is --round long. The moving parts' keyframes (hero-loop-*)
    are written by the component, in % of a round; the pads' are here, and
    each pad starts its own when the round reaches it (its delay). */
 .hero-docks {
@@ -1133,15 +1134,20 @@ select:not([multiple]):not([size]):not(.appearance-none) {
 .hero-art[data-active="true"] .hero-parcel {
   animation: hero-loop-parcel var(--round) linear infinite both;
 }
-.hero-truck {
+.hero-truck,
+.hero-van {
   will-change: transform;
 }
 .hero-art[data-active="true"] .hero-truck {
   animation: hero-loop-truck var(--round) linear infinite both;
 }
-/* The parcel that comes off the truck and goes to the phone, over the
-   artwork (out of sight until then) */
-.hero-drop {
+.hero-art[data-active="true"] .hero-van {
+  animation: hero-loop-van var(--round) linear infinite both;
+}
+/* The parcel that comes off the truck and goes to the phone, or that the van
+   throws to the warehouse, over the artwork (out of sight until then) */
+.hero-drop,
+.hero-toss {
   position: absolute;
   left: 0;
   top: 0;
@@ -1152,6 +1158,9 @@ select:not([multiple]):not([size]):not(.appearance-none) {
 }
 .hero-art[data-active="true"] .hero-drop {
   animation: hero-loop-drop var(--round) linear infinite both;
+}
+.hero-art[data-active="true"] .hero-toss {
+  animation: hero-loop-toss var(--round) linear infinite both;
 }
 /* The phone's two faces turn about the middle of its face (--axis). Their
    keyframes are each slide's own, by name (--phone-order, --phone-delivered) */

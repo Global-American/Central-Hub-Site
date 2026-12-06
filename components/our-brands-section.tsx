@@ -63,6 +63,9 @@ function BrandTagline({
   );
 }
 
+// The smallest a card's text is made to fit its card (see the fitting below)
+const MIN_FIT = 0.6;
+
 export default function OurBrandsSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const cardsContainerRef = useRef<HTMLDivElement>(null);
@@ -117,6 +120,50 @@ export default function OurBrandsSection() {
     return () => ctx.revert();
   }, []);
 
+  // A card is a fixed height, and its text is as long as it is: where the
+  // text is too much for the card (a long description, a short window), all
+  // of the card's text half is made smaller together (CSS zoom, so the lines
+  // run on further as it shrinks) until it fits. It is tried again whenever
+  // the card changes size, and once the fonts are in.
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const blocks = Array.from(
+      section.querySelectorAll<HTMLElement>(".brand-card-fit")
+    );
+    const fit = (block: HTMLElement) => {
+      const box = block.parentElement;
+      const card = block.closest<HTMLElement>(".brand-card-box");
+      if (!box || !card) return;
+      // Too much text either makes its box taller than the card (side by
+      // side with the picture, where the box is a grid cell) or hangs out
+      // of a box that is the card's height (on its own, where the box
+      // centres it: the half out of the bottom is what scrollHeight counts)
+      const fits = () =>
+        Math.max(box.offsetHeight, box.scrollHeight) <= card.clientHeight;
+      block.style.zoom = "";
+      if (fits()) return;
+      let low = MIN_FIT;
+      let high = 1;
+      for (let step = 0; step < 7; step++) {
+        const mid = (low + high) / 2;
+        block.style.zoom = String(mid);
+        if (fits()) low = mid;
+        else high = mid;
+      }
+      block.style.zoom = String(low);
+    };
+    const fitAll = () => blocks.forEach(fit);
+    fitAll();
+    const observer = new ResizeObserver(fitAll);
+    blocks.forEach((block) => {
+      const card = block.closest(".brand-card-box");
+      if (card) observer.observe(card);
+    });
+    document.fonts?.ready.then(fitAll);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <section
       ref={sectionRef}
@@ -126,8 +173,10 @@ export default function OurBrandsSection() {
       // the space below the card empty; it now keeps only half of that gap.
       // The card top sits ~2.5rem below the header's subtitle, which ends
       // lower on phones where the heading wraps. From md up the card shrinks
-      // on short windows so it still fits on screen below that.
-      className="relative overflow-hidden [--brand-card-top:20.5rem] md:[--brand-card-top:18.5rem] [--brand-card-h:320px] sm:[--brand-card-h:380px] md:[--brand-card-h:min(420px,calc(100vh_-_var(--brand-card-top)_-_1.5rem))] lg:[--brand-card-h:min(490px,calc(100vh_-_var(--brand-card-top)_-_1.5rem))] xl:[--brand-card-h:min(530px,calc(100vh_-_var(--brand-card-top)_-_1.5rem))] h-[calc((100vh_+_var(--brand-card-top)_+_var(--brand-card-h))_/_2)]"
+      // on short windows so it still fits on screen below that; on phones it
+      // is taller where the screen has the room, as the text takes more lines
+      // there.
+      className="relative overflow-hidden [--brand-card-top:20.5rem] md:[--brand-card-top:18.5rem] [--brand-card-h:clamp(320px,calc(100vh_-_var(--brand-card-top)_-_1.5rem),430px)] sm:[--brand-card-h:clamp(380px,calc(100vh_-_var(--brand-card-top)_-_1.5rem),440px)] md:[--brand-card-h:min(420px,calc(100vh_-_var(--brand-card-top)_-_1.5rem))] lg:[--brand-card-h:min(490px,calc(100vh_-_var(--brand-card-top)_-_1.5rem))] xl:[--brand-card-h:min(530px,calc(100vh_-_var(--brand-card-top)_-_1.5rem))] h-[calc((100vh_+_var(--brand-card-top)_+_var(--brand-card-h))_/_2)]"
     >
       {/* Section Header */}
       <div className="absolute top-0 left-0 right-0 z-50 px-4 md:px-8 pt-20 md:pt-24 pb-4">
@@ -160,13 +209,13 @@ export default function OurBrandsSection() {
           >
             {/* Inner wrapper for border and styling */}
             <div
-              className={`relative w-full max-w-[83rem] rounded-3xl overflow-hidden shadow-2xl ${brand.color} border-2 border-white/20 h-[var(--brand-card-h)]`}
+              className={`brand-card-box relative w-full max-w-[83rem] rounded-3xl overflow-hidden shadow-2xl ${brand.color} border-2 border-white/20 h-[var(--brand-card-h)]`}
             >
               <div className="flex h-full lg:grid lg:grid-cols-2">
                 {/* Text half. Less vertical padding on short windows, where
                     the card is shrunk to fit the screen. */}
                 <div className="flex h-full w-full flex-col justify-center p-6 sm:p-8 md:p-10 lg:p-12 xl:p-14 lg:[@media(max-height:850px)]:py-6">
-                  <div className={brand.textColor}>
+                  <div className={`brand-card-fit ${brand.textColor}`}>
                     <div className="mb-4 sm:mb-5 md:mb-6">
                       <h3 className="sr-only">{brand.name}</h3>
                       <Image
