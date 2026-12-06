@@ -23,13 +23,13 @@ export const brands = [
       "Parcel shipping with discounted rates from global carriers, optimized routes and real-time tracking.",
     // (on the /services page; the homepage card has its own text, below)
     description:
-      "Ship itSmart is the dedicated parcel division of Global American LLC. Our multi-carrier platform gives you instant access to top global carriers—including UPS, FedEx, and DHL—all in one place.",
+      "Ship itSmart is the dedicated parcel division of Global American LLC. Our multi-carrier platform gives you instant access to top global carriers, including UPS, FedEx, and DHL, all in one place.",
     // Which of the company's two divisions this is, and how the division is
     // described: shown on the homepage card. Only Ship and Freight itSmart
     // are divisions; the other cards show `description`.
     division: "Parcel Division",
     divisionDescription:
-      "Ship itSmart powers Global American’s parcel division. Our multi-carrier platform connects you to leading global carriers—including UPS, FedEx, and DHL—while integrating directly with major marketplaces and storefronts like Amazon, TikTok Shop, eBay, Temu, WooCommerce, and Shopify. Orders pull automatically into one dashboard, where our advanced quoting engine displays real-time pricing in seconds to secure the most competitive rates. With live tracking and automated shipping rules, Ship itSmart streamlines your parcel operations with unparalleled speed and precision. For smarter, more efficient domestic and international shipping solutions, choose Global American as your logistics partner.",
+      "Ship itSmart powers Global American’s parcel division. Our multi-carrier platform connects you to leading global carriers, including UPS, FedEx, and DHL, while integrating directly with major marketplaces and storefronts like Amazon, TikTok Shop, eBay, Temu, WooCommerce, and Shopify. Orders pull automatically into one dashboard, where our advanced quoting engine displays real-time pricing in seconds to secure the most competitive rates. With live tracking and automated shipping rules, Ship itSmart streamlines your parcel operations with unparalleled speed and precision. For smarter, more efficient domestic and international shipping solutions, choose Global American as your logistics partner.",
     // Colour of the division name on the homepage card
     divisionColor: "text-[#0F539A]",
     color: "bg-gradient-to-br from-[#EB993C] to-[#d88730]",
@@ -86,7 +86,7 @@ export const brands = [
     summary:
       "Air, ocean and heavy freight through a single integration, with smart routing and end-to-end visibility.",
     description:
-      "Freight itSmart is the dedicated freight division of Global American LLC. As independent freight consultants—not traditional forwarders—we design smarter, unbiased air and ocean freight strategies tailored to your supply chain.",
+      "Freight itSmart is the dedicated freight division of Global American LLC. As independent freight consultants, not traditional forwarders, we design smarter, unbiased air and ocean freight strategies tailored to your supply chain.",
     division: "Freight Division",
     divisionDescription:
       "Freight itSmart powers Global American’s freight division. We deliver consultative airfreight and ocean freight solutions built around your business. As independent freight consultants rather than traditional forwarders, we help you optimize routes, benchmark competitive rates, and track global cargo from origin to destination. For smarter, more transparent air and ocean shipping solutions, choose Global American as your logistics partner.",
@@ -127,7 +127,7 @@ export const brands = [
     summary:
       "Reverse logistics that streamlines return authorization and routing and maximizes recovery value.",
     description:
-      "Return itSmart transforms the returns process into a competitive advantage. Our intelligent reverse logistics platform streamlines return authorization, optimizes return routing, and maximizes recovery value—turning returns from a cost center into a customer satisfaction driver.",
+      "Return itSmart transforms the returns process into a competitive advantage. Our intelligent reverse logistics platform streamlines return authorization, optimizes return routing, and maximizes recovery value, turning returns from a cost center into a customer satisfaction driver.",
     color: "bg-gradient-to-br from-[#EB993C] to-[#d88730]",
     textColor: "text-white",
     taglineColor: "text-[#0F539A]",
