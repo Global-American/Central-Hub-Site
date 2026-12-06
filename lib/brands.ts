@@ -55,6 +55,10 @@ export const brands = [
         title: "Automated Precision",
         text: "Streamline your daily workflow with custom shipping rules and end-to-end real-time tracking.",
       },
+      {
+        title: "Seamless E-Commerce Integration",
+        text: "Connect directly to Amazon, TikTok Shop, eBay, Temu, WooCommerce, and Shopify to automatically import and fulfill your orders without manual data entry.",
+      },
     ],
     // A last paragraph under the features
     closing:
