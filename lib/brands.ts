@@ -89,7 +89,7 @@ export const brands = [
       "Freight itSmart is revolutionizing freight logistics, connecting businesses to top freight carriers and services with a single integration. Smart routing algorithms, advanced optimization, and comprehensive tracking make heavy cargo transportation faster, leaner, and more cost-effective.",
     division: "Freight Division",
     divisionDescription:
-      "Freight itSmart powers Global American’s freight division. We deliver consultative airfreight and ocean freight solutions built around your business. As independent freight consultants rather than traditional forwarders, we help you optimize routes, benchmark competitive rates, and track global cargo from origin to destination. Choose Global American as your logistics partner for smarter, more transparent international freight.",
+      "Freight itSmart powers Global American’s freight division. We deliver consultative airfreight and ocean freight solutions built around your business. As independent freight consultants rather than traditional forwarders, we help you optimize routes, benchmark competitive rates, and track global cargo from origin to destination. For smarter, more transparent air and ocean shipping solutions, choose Global American as your logistics partner.",
     divisionColor: "text-[#FBA42C]",
     color: "bg-gradient-to-br from-[#14529f] to-[#0f3c75]",
     textColor: "text-white",
