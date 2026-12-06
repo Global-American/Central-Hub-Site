@@ -34,6 +34,21 @@ components/freight-art.tsx:
                           each on its own, cropped to its box
   freight-ring.webp       the pad's bright band, as a mask for the quarter
 
+It cuts the Return itSmart and Fulfill itSmart card pictures too (platforms
+joined by stepping stones), for components/scene-art.tsx. Their pieces
+already stand apart, with clear space between them, so each is lifted out
+whole and nothing has to be filled in behind it, but for the map pin over the
+Return itSmart truck:
+  return-stones.png       the stepping stones that are joined to nothing
+  return-pad-N.png        the four platforms and all that stands on each
+                          (2 is the truck's, without its pin)
+  return-sign.png         the sign that stands over the desk's platform
+  return-pin.png          the map pin over the truck
+  fulfill-base.png        the picture without the pieces below
+  fulfill-pad-N.png       its three loose platforms
+  fulfill-truck.png, fulfill-trolley.png
+                          the truck and the trolley that stand on the ground
+
     python3 -B scripts/build-brand-fx.py      (needs numpy and Pillow)
 """
 
@@ -644,24 +659,140 @@ def freight():
     save_mask(np.array(soft), "freight-ring.webp")
 
 
-# --- the Return itSmart card picture --------------------------------------
+# --- the Return itSmart and Fulfill itSmart card pictures -----------------
 
-# A point on the side of its truck
+# A point on the side of the Return itSmart truck
 RETURN_TRUCK = (527, 639)
+# A point on each of its platforms, in the order a return goes round them
+# (the scanner, the truck, the warehouse, the desk), and one on the sign
+# that stands over the last
+RETURN_PADS = [(250, 470), (520, 700), (870, 500), (1200, 720)]
+RETURN_SIGN = (1265, 570)
+# The box the map pin over the truck is in
+RETURN_PIN = (512, 548, 556, 606)
+
+# A point on each of the Fulfill itSmart picture's loose platforms, in the
+# order an order goes round them (where it is placed, the pallets, the
+# packing line), and on its truck and its trolley
+FULFILL_PADS = [(1000, 700), (940, 320), (1150, 500)]
+FULFILL_TRUCK = (540, 800)
+FULFILL_TROLLEY = (880, 770)
+
+
+def piece(a, seed, taken=None):
+    """All of the picture that is joined to the seed, with its soft edge."""
+    solid = a[..., 3] > 40
+    assert solid[seed[1], seed[0]], f"nothing at {seed}"
+    part = label_from(solid, seed)
+    soft = grow(part, 2) & (a[..., 3] > 0) & ~grow(solid & ~part, 1)
+    if taken is not None:
+        soft &= ~taken
+    return part | soft
+
+
+def smooth_fill(rgb, todo, known, rounds=400):
+    """Colours for the pixels in `todo`, run in smoothly from the `known`
+    ones round them (each becomes the average of its neighbours, over and
+    over)."""
+    out = rgb.astype(float)
+    use = (todo | known).astype(float)
+    out[todo] = out[grow(todo, 2) & known].mean(axis=0)
+    for _ in range(rounds):
+        total = np.zeros_like(out)
+        count = np.zeros(out.shape[:2])
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            total += np.roll(np.roll(out * use[..., None], dy, 0), dx, 1)
+            count += np.roll(np.roll(use, dy, 0), dx, 1)
+        mean = total / np.maximum(count, 1)[..., None]
+        out[todo] = mean[todo]
+    return np.round(out).astype(np.uint8)
+
+
+def lift_pin(a):
+    """The map pin over the Return itSmart truck, out of the picture: the
+    pin, its box, its tip, and the picture without it. The pin stands in
+    front of the far edge of the truck's roof: the roof is filled in under
+    it, up to that edge (a straight line, measured where it is in view to
+    the right of the pin)."""
+    R, G, B, A = channels(a)
+    x0, y0, x1, y1 = RETURN_PIN
+    orange = (A > 40) & (R > 170) & (G > 70) & (G < 190) & (B < 110)
+    area = np.zeros_like(orange)
+    area[y0:y1, x0:x1] = True
+    ys, xs = np.where(orange & area)
+    pin = label_from(orange & area, (xs[0], ys[0]))
+    whole = grow(fill_holes(pin), 1) & (A > 0)
+    sprite, box = cut(a, whole)
+    ys, xs = np.where(pin)
+    tip = (int(round(xs[ys == ys.max()].mean())), int(ys.max()))
+
+    hidden = grow(whole, 2)
+    hx = np.where(hidden.any(axis=0))[0]
+    cols = np.arange(hx.max() + 4, hx.max() + 30)
+    tops = np.array([np.where(A[:, c] > 128)[0][0] for c in cols])
+    rise, at = np.polyfit(cols, tops, 1)
+    rows, across = np.mgrid[0 : a.shape[0], 0 : a.shape[1]]
+    deep = rows + 0.5 - (rise * across + at)  # how far below the roof's far edge
+    out = a.copy()
+    roof = hidden & (deep > -0.5)
+    known = grow(roof, 3) & ~hidden & (A > 250) & (deep > 1.5)
+    out[..., :3] = np.where(roof[..., None], smooth_fill(a[..., :3], roof, known), a[..., :3])
+    out[..., 3] = np.where(hidden, np.round(np.clip(deep + 0.5, 0, 1) * 255) * roof, A).astype(np.uint8)
+    return sprite, box, tip, out
+
+
+def show(name, box):
+    print(f"  {name}: {tuple(int(v) for v in box)}")
 
 
 def returns():
-    """The Return itSmart card picture with the front of its truck's box
-    filled in: the artwork leaves it see-through, so that the page shows
+    """The Return itSmart card picture. First with the front of its truck's
+    box filled in: the artwork leaves it see-through, so that the page shows
     between the box and the cab. Written as return-base.png, which the site
-    shows in place of the picture itself (lib/brands.ts)."""
+    shows where the picture is still (lib/brands.ts). Then that, in pieces
+    (components/scene-art.tsx)."""
     from hero_delivery import fill_box_front
 
     a = np.array(Image.open(os.path.join(ROOT, "return-itsmart.png")).convert("RGBA"))
-    save_png(fill_box_front(a, RETURN_TRUCK), "return-base.png")
+    a = fill_box_front(a, RETURN_TRUCK)
+    save_png(a, "return-base.png")
+    print(f"return picture: {a.shape[1]} x {a.shape[0]}")
+
+    pin, box, tip, a = lift_pin(a)
+    save_png(pin, "return-pin.png")
+    print(f"  pin: {tuple(int(v) for v in box)}  tip {tip}")
+    rest = a.copy()
+    taken = np.zeros(a.shape[:2], bool)
+    seeds = [(f"pad-{n}", seed) for n, seed in enumerate(RETURN_PADS, 1)] + [("sign", RETURN_SIGN)]
+    for name, seed in seeds:
+        mask = piece(a, seed, taken)
+        taken |= mask
+        sprite, box = cut(a, mask)
+        save_png(sprite, f"return-{name}.png")
+        rest[mask] = 0
+        show(name, box)
+    save_png(rest, "return-stones.png")
+
+
+def fulfill():
+    """The Fulfill itSmart card picture, in pieces (components/scene-art.tsx)."""
+    a = np.array(Image.open(os.path.join(ROOT, "fulfill-itsmart.png")).convert("RGBA"))
+    print(f"fulfill picture: {a.shape[1]} x {a.shape[0]}")
+    rest = a.copy()
+    taken = np.zeros(a.shape[:2], bool)
+    seeds = [(f"pad-{n}", seed) for n, seed in enumerate(FULFILL_PADS, 1)]
+    for name, seed in seeds + [("truck", FULFILL_TRUCK), ("trolley", FULFILL_TROLLEY)]:
+        mask = piece(a, seed, taken)
+        taken |= mask
+        sprite, box = cut(a, mask)
+        save_png(sprite, f"fulfill-{name}.png")
+        rest[mask] = 0
+        show(name, box)
+    save_png(rest, "fulfill-base.png")
 
 
 if __name__ == "__main__":
     main()
     freight()
     returns()
+    fulfill()

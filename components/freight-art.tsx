@@ -64,6 +64,7 @@ export default function FreightArt({
   className = "",
   baseClassName = "",
   sizes,
+  vehicleSizes = "(min-width: 1024px) 16vw, 1px",
   priority,
 }: {
   alt: string;
@@ -75,6 +76,10 @@ export default function FreightArt({
   baseClassName?: string;
   /** How wide the whole picture is shown, for the browser to pick a file */
   sizes: string;
+  /** ... and how wide the widest of its vehicles is (a little over a
+      quarter of the picture). As it is on the homepage card, which is only
+      shown on wide screens, unless said otherwise. */
+  vehicleSizes?: string;
   priority?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -143,7 +148,7 @@ export default function FreightArt({
               <Image
                 src={src}
                 alt=""
-                sizes="(min-width: 1024px) 16vw, 1px"
+                sizes={vehicleSizes}
                 className="block h-auto w-full"
               />
             </div>

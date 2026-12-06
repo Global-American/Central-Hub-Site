@@ -16,12 +16,13 @@ import type { CSSProperties } from "react";
 // phone turns over to say PARCEL DELIVERED, and it all starts again.
 //
 // On the Returns slide it goes round the other way, and starts with a van
-// (`collection`): a return is booked on the phone, the van that waits beside
-// it drives off the picture with the parcel and throws it across to the
-// warehouse as it goes, and the parcel lands on the warehouse's pad and goes
-// in at its door. From there it is only the light (no `parcel`, no
+// (`collection`): a return is booked on the phone, the van that waits on the
+// phone's pad drives off the picture with the parcel and throws it across to
+// the warehouse as it goes, and the parcel lands on the warehouse's pad and
+// goes in at its door. From there it is only the light (no `parcel`, no
 // `delivery`), on round the stations and back to the phone, which turns over
-// to say RETURN RECEIVED (`receipt`) as the van comes back to its place.
+// to say RETURN RECEIVED (`receipt`). The van is back in its place long
+// before then.
 //
 // Every coordinate is in the artwork's own pixels, like the rest of the
 // animation layer (hero-art-fx.tsx). The pictures are cut from the artwork
@@ -78,12 +79,14 @@ export type ArtLoop = {
     hand?: ArtPart;
   };
   /** The round starts with a van, in place of the light's first leg. It
-      waits beside the first station, drives straight off the picture the
-      way it faces, and throws a parcel across to the second station as it
-      goes (the light goes on from there). */
+      waits at the first station, drives straight off the picture the way it
+      faces, and throws a parcel across to the second station as it goes
+      (the light goes on from there). */
   collection?: {
     /** The van where it waits */
     truck: ArtPart;
+    /** What stands in front of the van there, and stays when it goes */
+    front?: ArtPart;
     /** The parcel: its picture, its size, and where in it the middle of its
         foot is */
     parcel: { src: string; w: number; h: number; foot: [number, number] };
@@ -129,15 +132,13 @@ const RECEIPT = 3.4;
 // gone off the picture (COLLECT). Its parcel is in the air for THROW seconds
 // and lands as the round reaches the second station (STEP seconds in), stays
 // there for REST seconds and is in at the door INTO seconds after that. The
-// van comes back to its place once the light is back at the first station,
-// BACK seconds after it.
-const COLLECT = [0.5, 2.3];
-const THROW = 0.8;
+// van comes back to its place as the light sets off from the third station.
+const COLLECT = [0.3, 2.1];
+const THROW = 0.85;
 const REST = 0.4;
 const INTO = 0.45;
-const BACK = 0.4;
 // How high the parcel is thrown, over the straight line to where it lands
-const LOB = 130;
+const LOB = 160;
 // How far the truck drives (artwork pixels: enough to be off the page, not
 // only the picture), how high the parcel's hop to the phone takes it, how
 // far it swings out to the right on the way, and how much bigger it is shown
@@ -376,7 +377,7 @@ function loopKeyframes(loop: ArtLoop, W: number): string {
   if (loop.collection) {
     const { truck, parcel, from, drop, to } = loop.collection;
     const [sets, off] = COLLECT;
-    drive("hero-loop-van", sets, off, handover + BACK);
+    drive("hero-loop-van", sets, off, 2 * STEP);
 
     // The parcel it throws: out of the van as it goes (wherever the van has
     // got to by then), up and over to the pad at a steady pace across, a
@@ -578,8 +579,8 @@ function Part({
     in front of it, the parcel that comes off the truck (which goes in behind
     the phone, so it comes before it), the phone's two faces, and what is in
     front of the phone. With a receipt and no delivery, only the phone; with
-    a collection, its van (behind the phone it waits beside) and the parcel
-    the van throws (in front of everything). */
+    a collection, its van and what stands in front of that (both behind the
+    phone) and the parcel the van throws (in front of everything). */
 export function HeroArtDelivery({
   loop,
   width: W,
@@ -595,7 +596,7 @@ export function HeroArtDelivery({
   const { phone, hand } = turning;
   const { truck, front } = loop.delivery ?? {};
   const parcel = loop.delivery && loop.parcel;
-  const { truck: van, parcel: thrown } = loop.collection ?? {};
+  const { truck: van, front: before, parcel: thrown } = loop.collection ?? {};
   const box = (part: ArtPart): CSSProperties => ({
     left: pct(part.x, W),
     top: pct(part.y, H),
@@ -616,6 +617,11 @@ export function HeroArtDelivery({
       {van && (
         <div className="hero-van absolute" style={box(van)}>
           <Part of={W} part={van} className="block h-auto w-full" />
+        </div>
+      )}
+      {before && (
+        <div className="absolute" style={box(before)}>
+          <Part of={W} part={before} className="block h-auto w-full" />
         </div>
       )}
       {front && (

@@ -333,7 +333,7 @@ def main():
         for name, (part, (x, y)) in parts.items():
             save_png(part, f"{key}-{name}.png")
             print(f"  {name}: x {x}, y {y}, w {part.shape[1]}, h {part.shape[0]}")
-            if name in ("phone-order", "phone-booked", "trolley"):  # always there: the gloss is for them too
+            if name in ("phone-order", "phone-booked", "trolley", "man"):  # always there: the gloss is for them too
                 whole.alpha_composite(Image.fromarray(part), (x, y))
         save_silhouette(np.array(whole), f"{key}-silhouette.webp")
         solid = a[..., 3] > 40

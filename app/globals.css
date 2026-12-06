@@ -1747,6 +1747,374 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   }
 }
 
+/* Return itSmart and Fulfill itSmart pictures (components/scene-art.tsx).
+   Like the two above, the picture fits itself inside its parent (a size
+   container) and is a size container itself, so cqw below is 1% of the
+   picture's width. One round of a parcel takes 13s: the long keyframes
+   below are in % of that (a hop is 4% of it, and the parcel then sits on
+   its stone for 1%). */
+.scene-art {
+  position: relative;
+  width: min(100cqw, 100cqh * 1440 / 1024);
+  container-type: inline-size;
+}
+
+/* The pieces: the platforms and what stands apart from them. Off screen
+   they are taken away (data-active="false"), and each rises into its place
+   when the picture comes on screen. */
+.scene-piece {
+  position: absolute;
+}
+.scene-art[data-active="false"] .scene-piece {
+  opacity: 0;
+}
+.scene-art[data-active="true"] .scene-piece {
+  animation: scene-rise 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) var(--delay) both;
+}
+@keyframes scene-rise {
+  from {
+    opacity: 0;
+    transform: translateY(3.5cqw);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* A platform dips under the parcel that lands on it, and springs back (as
+   translate, so the rise above carries on underneath) */
+.scene-art[data-active="true"] .scene-piece[data-dips] {
+  animation:
+    scene-rise 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) var(--delay) both,
+    scene-dip 13s var(--at) infinite both;
+}
+@keyframes scene-dip {
+  0% {
+    translate: 0 0;
+    animation-timing-function: ease-out;
+  }
+  0.9% {
+    translate: 0 0.6cqw;
+    animation-timing-function: ease-in-out;
+  }
+  2.5% {
+    translate: 0 -0.2cqw;
+    animation-timing-function: ease-in-out;
+  }
+  3.8%,
+  100% {
+    translate: 0 0;
+  }
+}
+/* ... and they all hover a little, each in its own time */
+.scene-piece-body {
+  position: relative;
+}
+.scene-art[data-active="true"] .scene-piece-body[data-hovers] {
+  animation: scene-hover var(--hover) ease-in-out var(--phase) infinite;
+}
+@keyframes scene-hover {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.32cqw);
+  }
+}
+
+/* The Fulfill itSmart truck, which faces down and to the left: it drives in
+   from behind, waits with its engine ticking over while the parcel goes
+   round, drives off the way it faces with it, and comes back for the next */
+.scene-art[data-active="true"] .scene-piece[data-move="run"] {
+  animation: scene-run 13s var(--delay) infinite both;
+}
+@keyframes scene-run {
+  0% {
+    opacity: 0;
+    transform: translate(11cqw, -6.35cqw);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.3, 1);
+  }
+  6% {
+    opacity: 1;
+  }
+  12%,
+  66% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  73% {
+    opacity: 1;
+  }
+  77%,
+  100% {
+    opacity: 0;
+    transform: translate(-24cqw, 13.86cqw);
+  }
+}
+.scene-art[data-active="true"] [data-move="run"] .scene-piece-body {
+  animation: freight-idle 2.6s ease-in-out infinite;
+}
+/* Its trolley is wheeled a little way along the floor, and back */
+.scene-art[data-active="true"] [data-move="shuttle"] .scene-piece-body {
+  animation: scene-shuttle 6.5s ease-in-out 2s infinite;
+}
+@keyframes scene-shuttle {
+  0%,
+  12%,
+  88%,
+  100% {
+    transform: none;
+  }
+  40%,
+  60% {
+    transform: translate(1.56cqw, 0.9cqw);
+  }
+}
+
+/* The map pin over the Return itSmart truck: crouch, hop, land with a
+   squash and a small bounce, as the parcel it throws sets off. Its
+   transform-origin is its tip. */
+.scene-pin {
+  position: absolute;
+}
+.scene-art[data-active="true"] .scene-pin {
+  animation: scene-pin-hop 13s var(--at) infinite both;
+}
+@keyframes scene-pin-hop {
+  0% {
+    translate: 0 0;
+    scale: 1 1;
+    rotate: 0deg;
+    animation-timing-function: ease-out;
+  }
+  0.7% {
+    translate: 0 0;
+    scale: 1.08 0.88;
+    rotate: 0deg;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  2.4% {
+    translate: 0 -2.4cqw;
+    scale: 0.96 1.06;
+    rotate: -6deg;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  4.1% {
+    translate: 0 0;
+    scale: 1.1 0.86;
+    rotate: 2deg;
+    animation-timing-function: ease-out;
+  }
+  5% {
+    translate: 0 -0.45cqw;
+    scale: 0.99 1.03;
+    rotate: 0deg;
+    animation-timing-function: ease-in;
+  }
+  5.8%,
+  100% {
+    translate: 0 0;
+    scale: 1 1;
+    rotate: 0deg;
+  }
+}
+
+/* Light crossing a piece (its layer is cut to the piece's own shape) */
+.scene-gloss {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.scene-gloss-beam {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.7) 50%, transparent 70%);
+  transform: translateX(-110%);
+}
+.scene-art[data-active="true"] .scene-gloss-beam {
+  animation: scene-gloss 13s ease-in-out var(--at) infinite both;
+}
+@keyframes scene-gloss {
+  0% {
+    transform: translateX(-110%);
+  }
+  8%,
+  100% {
+    transform: translateX(110%);
+  }
+}
+
+/* One hop of a parcel: straight across to the next stone at a steady pace
+   (the outer box, which is a point: where the parcel's foot is), up and
+   down on the way (the inner one). It stays on its stone until the next
+   hop takes over from it; the last one of a leg goes as it lands. */
+.scene-hop {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+}
+.scene-art[data-active="true"] .scene-hop {
+  animation: scene-hop 13s linear var(--at) infinite both;
+}
+.scene-art[data-active="true"] .scene-hop[data-last] {
+  animation-name: scene-hop-in;
+}
+@keyframes scene-hop {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  0.3% {
+    opacity: 1;
+  }
+  4% {
+    translate: var(--to-x) var(--to-y);
+  }
+  5% {
+    translate: var(--to-x) var(--to-y);
+    opacity: 1;
+  }
+  5.3%,
+  100% {
+    translate: var(--to-x) var(--to-y);
+    opacity: 0;
+  }
+}
+@keyframes scene-hop-in {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  0.3%,
+  3.5% {
+    opacity: 1;
+  }
+  4%,
+  100% {
+    translate: var(--to-x) var(--to-y);
+    opacity: 0;
+  }
+}
+.scene-hop-arc {
+  position: absolute;
+  left: -1.5cqw;
+  bottom: -0.55cqw;
+  width: 3cqw;
+  transform-origin: 50% 85%;
+}
+.scene-art[data-active="true"] .scene-hop-arc {
+  animation: scene-hop-arc 13s var(--at) infinite both;
+}
+@keyframes scene-hop-arc {
+  0% {
+    transform: translateY(0) scale(var(--s0));
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  2% {
+    transform: translateY(calc(var(--up) * -1)) scale(calc((var(--s0) + var(--s1)) / 2));
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+  4% {
+    transform: translateY(0) scale(calc(var(--s1) * 1.08), calc(var(--s1) * 0.88));
+    animation-timing-function: ease-out;
+  }
+  4.7%,
+  100% {
+    transform: translateY(0) scale(var(--s1));
+  }
+}
+/* An order: a spark of light in place of the parcel */
+.scene-hop[data-kind="order"] .scene-hop-arc {
+  left: -1.1cqw;
+  bottom: -0.2cqw;
+  width: 2.2cqw;
+}
+.scene-order {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    #fff 0 24%,
+    rgb(255 205 120) 42%,
+    rgb(251 164 44 / 0.85) 62%,
+    rgb(251 164 44 / 0) 100%
+  );
+  filter: drop-shadow(0 0 0.5cqw rgb(251 164 44 / 0.9));
+}
+
+/* A ring spreading over a stone as it is stepped on, lying on the ground */
+.scene-ripple {
+  position: absolute;
+  width: 7.5cqw;
+  aspect-ratio: 1 / 0.58;
+  translate: -50% -50%;
+  opacity: 0;
+  background: radial-gradient(
+    farthest-side,
+    transparent 56%,
+    rgb(40 168 236 / 0.75) 78%,
+    rgb(122 216 255) 90%,
+    transparent 100%
+  );
+}
+.scene-art[data-active="true"] .scene-ripple {
+  animation: scene-ripple 13s cubic-bezier(0.2, 0.6, 0.4, 1) var(--at) infinite both;
+}
+@keyframes scene-ripple {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  0.4% {
+    opacity: 1;
+  }
+  5.5%,
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* A twinkle where the parcel lands */
+.scene-spark {
+  position: absolute;
+  width: 3.2cqw;
+  translate: -50% -50%;
+  color: #fff;
+  filter: drop-shadow(0 0 0.45cqw rgb(251 164 44)) drop-shadow(0 0 0.15cqw rgb(235 153 60));
+  opacity: 0;
+}
+.scene-art[data-active="true"] .scene-spark {
+  animation: scene-spark 13s ease-out var(--at) infinite both;
+}
+@keyframes scene-spark {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+  1.1% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+  4.2%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(120deg) translateY(-1.5cqw);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-art * {
+    animation: none !important;
+  }
+  .scene-art[data-active="false"] .scene-piece {
+    opacity: 1;
+  }
+}
+
 /* Hero slide bar (components/hero-section.tsx): the current slide's segment
    fills from the left over the time the slide is shown (--slide-ms). The
    truck at the front of it rides a box that moves the same way. */

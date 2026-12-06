@@ -10,17 +10,22 @@ bottom left and its warehouse floor bottom right. On the page it has:
                 to it from the van
   bottom left   a man booking a return on his phone, in place of the
                 scanner: the Fulfillment picture's man placing an order
-                (hero_order_phone.py), with his trolley and roller table.
-                The phone says RETURN BOOKED, and is a picture of its own,
-                with another that says RETURN RECEIVED: on the page it turns
-                over (components/hero-art-loop.tsx)
+                (hero_order_phone.py), without his trolley and roller table,
+                and turned round, left to right: the phone stands along the
+                pad's top left edge and he stands to the right of it, so
+                the rest of the pad is clear for the van. The phone says
+                RETURN BOOKED, and is a picture of its own, with another
+                that says RETURN RECEIVED: on the page it turns over
+                (components/hero-art-loop.tsx)
 
-The truck has no pad: it is a van that waits on the ground beside the man at
-his phone, and on the page drives off past the warehouse with what he is
-sending back (hero-art-loop.tsx). It is a picture of its own, and it is
-Fulfillment's truck (hero_delivery.py: whole, with the wheel a box hid put
-back and a shadow of its own) with this brand's logo on its side: reletter.
-The artwork's own truck goes, with the trolley and the boxes beside it.
+The truck is a van that waits on that pad, behind the man, and on the page
+drives off with what he is sending back and throws it to the warehouse
+(hero-art-loop.tsx). It is a picture of its own, and it is Fulfillment's
+truck (hero_delivery.py: whole, with the wheel a box hid put back and a
+shadow of its own) with this brand's logo on its side: reletter. The man is
+a picture of his own too, as he stands in front of the van, so the pad is
+bare in the artwork. The artwork's own truck goes, with the trolley and the
+boxes beside it.
 
 The pads in both pictures are the one drawing, so a station fits the place
 of any other to the pixel, and the circuit lines that run up to a pad run up
@@ -58,7 +63,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 import hero_order_phone as order
-from hero_delivery import fill_holes, standing, tick
+from hero_delivery import fill_holes, tick
 from hero_iso import ISO_X, ISO_Y, SS, grow, label_from, wall_logo
 from hero_warehouse import lift_warehouse, stand_forklift
 
@@ -90,8 +95,10 @@ MOVES = (
 PHONE, DESK = "bottom left", "top right"
 # Where the warehouse goes, and the pad it stands on in Fulfillment's picture
 WAREHOUSE, WAREHOUSE_FROM = "bottom right", "top left"
-# The van as it waits beside the man at his phone: the corner of its picture
-VAN = (481, 646)
+# The van as it waits on the phone's pad: the corner of its picture. It
+# stands along the pad as Fulfillment's truck does along its own, and as far
+# back on it as it can, so that the man hides little of its logo
+VAN = (231, 590)
 # A pad no line runs under the near edges of, and Fulfillment's bare one
 CLEAN, BARE = "bottom left", "top right"
 # The lines are pure white, and nothing else beside a pad is
@@ -433,24 +440,24 @@ def big_screen(station, bare, edge):
 # --- the phone's station --------------------------------------------------
 
 
-def phone_station(order_art, bare, edge):
-    """The man at his phone, his trolley and his roller table, on a bare
-    pad: all that stands on Fulfillment's bottom right pad (without the
-    phone, which is a picture of its own)."""
-    spot = ORDER_PADS["bottom right"]
-    part = crop(order_art, spot)
-    x0, y0, x1, y1 = window(spot)
-    rows = np.arange(HIGH + DEEP)[:, None]
-    # On the pad, what is not the bare pad; beyond its far edges (where the
-    # circuit lines run up to it), what hero_delivery.py finds standing
-    well_on = footprint(edge, inset=4)
-    stood = standing(order_art)[y0:y1, x0:x1]
-    stood &= grow(~grow(~stood, 1), 1)  # (not the lines' thin edges)
-    things = np.where(well_on, on(part, bare, edge), stood)
-    things &= np.broadcast_to(rows <= edge[None, :], things.shape)
-    layer = part.copy()
-    layer[~things, 3] = 0
-    return over(bare, layer)
+def turned(part):
+    """A picture the width of a pad's window, turned round left to right."""
+    return np.ascontiguousarray(part[:, ::-1])
+
+
+def the_man(card, shape):
+    """The man at his phone, turned round: the man out of the card picture,
+    where hero_order_phone.py stands him on Fulfillment's bottom right pad.
+    Returns his picture, cropped to its box, and that box's corner on this
+    picture's pad."""
+    img = Image.new("RGBA", (shape[1], shape[0]), (0, 0, 0, 0))
+    tap = (order.PHONE[0] + order.TAP[0], order.PHONE[1] + order.TAP[0] * order.DROP - order.TAP[1])
+    order.stand(img, *order.lift(card, order.the_man(card)), order.MAN_SCALE, order.HAND, tap)
+    man = turned(crop(np.array(img), ORDER_PADS["bottom right"]))
+    ys, xs = np.where(man[..., 3] > 0)
+    x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+    wx, wy = window(PADS[PHONE])[:2]
+    return man[y0:y1, x0:x1], (int(wx + x0), int(wy + y0))
 
 
 def turn_back(face):
@@ -464,13 +471,14 @@ def turn_back(face):
 
 def draw_phones(original):
     """The phone saying RETURN BOOKED and saying RETURN RECEIVED, each
-    cropped to its box: Fulfillment's phone (drawn where that picture has
-    it, with its "it"), with other words."""
-    x0, y0, x1, y1 = order.PHONE_AREA
+    cropped to its box: Fulfillment's phone (drawn where that picture would
+    have it with its station turned round, with its "it"), with other
+    words."""
+    x0, y0, x1, y1 = order.phone_area(turned=True)
     out = []
     for words, sign in ((BOOKED, turn_back), (RECEIVED, tick)):
         img = Image.new("RGBA", (original.shape[1], original.shape[0]), (0, 0, 0, 0))
-        order.draw_phone(img, original, words, sign)
+        order.draw_phone(img, original, words, sign, turned=True)
         out.append(np.array(img)[y0:y1, x0:x1])
     return out
 
@@ -517,7 +525,8 @@ def arrange(a, original, order_art, hand, truck, card):
     clean = crop(a, PADS[CLEAN])
     cols = np.arange(WIDE)
     out = a.copy()
-    put = [(phone_station(order_art, bare, edge), PHONE)]
+    # The phone's pad is bare: all that is on it are pictures of their own
+    put = [(bare, PHONE)]
     # The warehouse and its forklift, as they stand on Fulfillment's pad
     warehouse = lift_warehouse(original, LOGO)
     stand_forklift(warehouse, card)
@@ -548,15 +557,23 @@ def arrange(a, original, order_art, hand, truck, card):
         layer.paste(Image.fromarray(station), (x0, y0))
         img.alpha_composite(layer)
         now[y0:y1, x0:x1] |= station[..., 3] > 0
-    # The phone and the hand, where they are on this picture's pad
+    # The phone and the hand, where they are on this picture's pad: turned
+    # round with the man (the hand's corner is its other one, then)
     dx = PADS[PHONE][0] - ORDER_PADS["bottom right"][0]
     dy = PADS[PHONE][1] - ORDER_PADS["bottom right"][1]
     there = lambda corner: (int(corner[0] + dx), int(corner[1] + dy))
     booked, received = draw_phones(original)
+    area = order.phone_area(turned=True)
+    hand_corner = (order.TURN - hand[1][0] - hand[0].shape[1], hand[1][1])
+    # (under his sleeve the hand's picture has a little of the pad he stood
+    # on, which would show in front of the phone's screen)
+    his = hand[0].copy()
+    his[grow(order.flat(his, order.TOP, 12), 1), 3] = 0
     parts = {
-        "phone-booked": (booked, there(order.PHONE_AREA[:2])),
-        "phone-received": (received, there(order.PHONE_AREA[:2])),
-        "hand": (hand[0], there(hand[1])),
+        "phone-booked": (booked, there(area[:2])),
+        "phone-received": (received, there(area[:2])),
+        "hand": (turned(his), there(hand_corner)),
+        "man": the_man(card, a.shape),
         "truck": (reletter(truck), VAN),
     }
     return np.array(img), now, parts

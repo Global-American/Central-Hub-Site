@@ -6,10 +6,15 @@ import { ArrowRight, ArrowUpRight, Check } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { brands } from "@/lib/brands"
 import DeliveryArt from "@/components/delivery-art"
+import FreightArt from "@/components/freight-art"
+import SceneArt from "@/components/scene-art"
 
 // Shipping and freight can be priced straight away on the quote page;
 // returns and fulfillment start with a conversation
 const QUOTABLE = new Set([1, 2])
+
+// How wide a service's picture is shown, for the browser to pick a file
+const ART_SIZES = "(min-width: 1024px) 540px, 100vw"
 
 const anchorFor = (name: string) => name.toLowerCase().replace(/\s+/g, "-")
 const stepNumber = (index: number) => String(index + 1).padStart(2, "0")
@@ -104,19 +109,28 @@ export default function ServicesSection() {
                     index % 2 === 0 ? "lg:order-last" : ""
                   }`}
                 >
-                  {/* Ship itSmart's picture is animated; it fits itself in
-                      this box the way object-contain does for the others */}
+                  {/* Every picture is animated; each fits itself in this box
+                      the way object-contain would */}
                   {brand.art === "delivery" ? (
-                    <DeliveryArt
+                    <DeliveryArt alt={`${brand.name} illustration`} sizes={ART_SIZES} />
+                  ) : brand.art === "freight" ? (
+                    <FreightArt
                       alt={`${brand.name} illustration`}
-                      sizes="(min-width: 1024px) 540px, 100vw"
+                      sizes={ART_SIZES}
+                      vehicleSizes="(min-width: 1024px) 150px, 28vw"
+                    />
+                  ) : brand.art === "return" || brand.art === "fulfill" ? (
+                    <SceneArt
+                      scene={brand.art}
+                      alt={`${brand.name} illustration`}
+                      sizes={ART_SIZES}
                     />
                   ) : (
                     <Image
                       src={brand.image}
                       alt={`${brand.name} illustration`}
                       fill
-                      sizes="(min-width: 1024px) 540px, 100vw"
+                      sizes={ART_SIZES}
                       className="object-contain"
                     />
                   )}
@@ -144,19 +158,42 @@ export default function ServicesSection() {
                     {brand.description}
                   </p>
 
-                  <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+                  {/* Short features sit two to a row; ones with a title
+                      and a sentence each get the full width */}
+                  <ul
+                    className={`mt-6 grid gap-3 ${
+                      brand.features.some((f) => typeof f !== "string")
+                        ? ""
+                        : "sm:grid-cols-2"
+                    }`}
+                  >
                     {brand.features.map((feature) => (
                       <li
-                        key={feature}
+                        key={typeof feature === "string" ? feature : feature.title}
                         className="flex items-start gap-3 text-sm leading-snug text-[#324A6D]"
                       >
                         <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#EB993C] text-white">
                           <Check className="h-3 w-3" strokeWidth={3} aria-hidden />
                         </span>
-                        {feature}
+                        {typeof feature === "string" ? (
+                          feature
+                        ) : (
+                          <span>
+                            <span className="font-semibold text-[#1F447B]">
+                              {feature.title}:
+                            </span>{" "}
+                            {feature.text}
+                          </span>
+                        )}
                       </li>
                     ))}
                   </ul>
+
+                  {brand.closing && (
+                    <p className="mt-6 leading-relaxed text-[#324A6D]/80">
+                      {brand.closing}
+                    </p>
+                  )}
 
                   <p className="mt-6 border-l-4 border-[#EB993C] pl-4 text-sm text-[#324A6D]">
                     <span className="font-semibold text-[#1F447B]">Best for:</span>{" "}

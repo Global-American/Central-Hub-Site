@@ -21,8 +21,9 @@ export const brands = [
     tagline: "Be Smart, Ship itSmart",
     summary:
       "Parcel shipping with discounted rates from global carriers, optimized routes and real-time tracking.",
+    // (on the /services page; the homepage card has its own text, below)
     description:
-      "The world's leading brands trust Ship itSmart to streamline their shipping operations with unparalleled speed and precision. Our platform connects you to global carriers, optimizes routes, and provides real-time tracking—making international shipping smarter and more efficient.",
+      "Ship itSmart is the dedicated parcel division of Global American LLC. Our multi-carrier platform gives you instant access to top global carriers—including UPS, FedEx, and DHL—all in one place.",
     // Which of the company's two divisions this is, and how the division is
     // described: shown on the homepage card. Only Ship and Freight itSmart
     // are divisions; the other cards show `description`.
@@ -43,13 +44,21 @@ export const brands = [
     art: "delivery",
     // Detail copy for the /services page
     label: "Shipping",
-    headline: "Parcel shipping, compared and booked in one place",
+    headline: "Smarter Parcel Shipping, Powered by Ship itSmart",
+    // A feature is a line of text, or a title and what it means
     features: [
-      "Discounted express and economy rates with FedEx, DHL and UPS",
-      "Domestic and international parcels",
-      "Compare rates, book and track in one place",
-      "Optimized routes with real-time tracking",
+      {
+        title: "Instant Rate Shopping",
+        text: "Compare real-time pricing in seconds to lock in the most competitive rates for every package.",
+      },
+      {
+        title: "Automated Precision",
+        text: "Streamline your daily workflow with custom shipping rules and end-to-end real-time tracking.",
+      },
     ],
+    // A last paragraph under the features
+    closing:
+      "Whether you are shipping across town or around the world, partner with Global American for faster, more cost-effective parcel logistics.",
     bestFor: "Parcels, cartons and express shipments",
     url: BRAND_URLS.ship,
   },
@@ -72,8 +81,8 @@ export const brands = [
     taglineColor: "text-white",
     taglineItColor: "text-[#FBA42C]",
     image: "/card-thumbnails/freight-itsmart.png",
-    // Animated on the homepage card (components/freight-art.tsx, from layers
-    // cut out of the file above); the /services page shows it still
+    // Animated where it is shown (components/freight-art.tsx, from layers
+    // cut out of the file above)
     art: "freight",
     label: "Freight",
     headline: "Air, ocean and road freight through one integration",
@@ -103,6 +112,9 @@ export const brands = [
     // The card picture with the front of its truck's box filled in
     // (scripts/build-brand-fx.py, from /card-thumbnails/return-itsmart.png)
     image: "/card-thumbnails/fx/return-base.png",
+    // Animated on the /services page (components/scene-art.tsx, from pieces
+    // cut out of the file above); the homepage card shows it still
+    art: "return",
     label: "Returns",
     headline: "Returns that keep customers coming back",
     features: [
@@ -129,6 +141,9 @@ export const brands = [
     taglineColor: "text-white",
     taglineItColor: "text-[#FBA42C]",
     image: "/card-thumbnails/fulfill-itsmart.png",
+    // Animated on the /services page (components/scene-art.tsx, from pieces
+    // cut out of the file above); the homepage card shows it still
+    art: "fulfill",
     label: "Fulfillment",
     headline: "Orders stored, packed and shipped for you",
     features: [

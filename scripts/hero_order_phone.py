@@ -42,6 +42,10 @@ WIDE, HIGH = 98, 200
 DROP = ISO_Y / ISO_X
 DEPTH = (11, -6.5)
 PHONE_AREA = (1188, 524, 1312, 802)
+# The station turned round, left to right (the Returns picture has the man
+# and his phone that way: hero_stations.py): the pad is the 361 columns from
+# 963, so what is at x is then at TURN - x
+TURN = 2287
 # Its colours: the case's edge round the screen, the screen above and below
 # the line of light across it (and the two paler bands along its foot), and
 # the brand's orange in that light and out of it
@@ -175,15 +179,15 @@ class Face:
     that stands upright: points are given as pixels across its face and up
     it from `origin`, and each pixel across is `drop` lower."""
 
-    def __init__(self, box, origin, drop):
+    def __init__(self, box, origin, drop, depth=DEPTH):
         self.x0, self.y0 = box[:2]
-        self.origin, self.drop = origin, drop
+        self.origin, self.drop, self.depth = origin, drop, depth
         self.size = ((box[2] - box[0]) * SS, (box[3] - box[1]) * SS)
 
     def pt(self, a, b, back=0):
         """A point on the face (or `back` of the way to the phone's back)."""
-        x = self.origin[0] + a + back * DEPTH[0]
-        y = self.origin[1] + a * self.drop - b + back * DEPTH[1]
+        x = self.origin[0] + a + back * self.depth[0]
+        y = self.origin[1] + a * self.drop - b + back * self.depth[1]
         return ((x - self.x0) * SS, (y - self.y0) * SS)
 
     def shape(self, points, back=0):
@@ -287,12 +291,30 @@ def paste(layer, colour, mask):
     layer.paste(Image.new("RGBA", layer.size, colour + (255,)), (0, 0), mask)
 
 
-def draw_phone(img, art, words=WORDS, sign=None):
+def phone_area(turned=False):
+    """The box the phone is drawn in."""
+    x0, y0, x1, y1 = PHONE_AREA
+    return (TURN - x1, y0, TURN - x0, y1) if turned else PHONE_AREA
+
+
+def draw_phone(img, art, words=WORDS, sign=None, turned=False):
     """The phone, standing where the artwork's own stood and shaped and
     coloured like it, with the order on its screen (or other `words`, under
     another `sign` than the trolley: a mask drawn on the face it is given.
-    hero_delivery.py draws the phone saying PARCEL DELIVERED with them)."""
-    f = Face(PHONE_AREA, PHONE, DROP)
+    hero_delivery.py draws the phone saying PARCEL DELIVERED with them).
+
+    `turned`: the phone as it stands when its station is turned round, left
+    to right. It is its own mirror image then (its face runs up to the right,
+    its case shows down its left side, the light falls across it the other
+    way), but for what is on its screen, which reads the same."""
+    area, origin, drop, depth = PHONE_AREA, PHONE, DROP, DEPTH
+    if turned:
+        area = phone_area(True)
+        origin = (TURN - PHONE[0] - WIDE, PHONE[1] + WIDE * DROP)
+        drop, depth = -DROP, (-DEPTH[0], DEPTH[1])
+    # How far across the phone as it was a point this far across it now is
+    was = (lambda a: WIDE - a) if turned else (lambda a: a)
+    f = Face(area, origin, drop, depth)
     case = rounded(0, 0, WIDE, HIGH, 12)
     # Its body: the face's shape, swept back to the phone's back. It is lit
     # from the top right: the strip along its top darkens to the left, and
@@ -302,6 +324,8 @@ def draw_phone(img, art, words=WORDS, sign=None):
         body = ImageChops.lighter(body, f.shape(case, back))
     ys, xs = np.mgrid[0 : f.size[1], 0 : f.size[0]]
     xs, ys = f.x0 + (xs + 0.5) / SS, f.y0 + (ys + 0.5) / SS
+    if turned:
+        xs = TURN - xs
     side = xs > PHONE[0] + WIDE - 1
     grey = np.where(side, 219 - 0.36 * (ys - (PHONE[1] - HIGH + WIDE * DROP - 5)), 163 + 0.68 * (xs - PHONE[0] - 18))
     grey = np.clip(grey, 150, 219)
@@ -313,32 +337,49 @@ def draw_phone(img, art, words=WORDS, sign=None):
     # The screen: teal where the light falls across it, navy below, in two
     # paler bands along its foot
     screen = Image.new("RGBA", f.size, TEAL + (255,))
-    light = lambda a: 74.7 + (a - 5) * 0.845  # the foot of the light, up the face
+    light = lambda a: 74.7 + (was(a) - 5) * 0.845  # the foot of the light, up the face
     for colour, high in ((NAVY, (light(0), light(WIDE))), (NAVY_2, (36, 37)), (NAVY_3, (8.5, 8.5))):
+        if turned and colour != NAVY:
+            high = high[::-1]
         paste(screen, colour, f.shape([(0, -5), (WIDE, -5), (WIDE, high[1]), (0, high[0])]))
     # ... and on it, under where the "it" goes, the trolley and the words
-    middle, room = (2.8 + 95.6) / 2, 84
+    left, right = sorted((was(2.8), was(95.6)))
+    middle, room = (left + right) / 2, 84
     paste(screen, ORANGE, sign(f) if sign else trolley(f, *TROLLEY))
     for text, foot in words:
         paste(screen, ORANGE, lettering(f, text, middle, foot, CAPS, room))
-    layer.paste(screen, (0, 0), f.shape(rounded(2.8, 3.3, 95.6, HIGH - 2.5, 9.5)))
+    layer.paste(screen, (0, 0), f.shape(rounded(left, 3.3, right, HIGH - 2.5, 9.5)))
     # (scaled down by plain averaging: flat colours meet in clean edges)
     small = np.array(layer.reduce(SS)).astype(float)
 
     # The artwork's own "it", in the place it had: it is the only red on the
     # old screen, so how red a pixel is says how much of it is "it"
     x0, y0, x1, y1 = LOGO
-    red = art[y0:y1, x0:x1, 0].astype(float)
+    if turned:
+        # It is as far across the face and up it as it was. The face leans
+        # the other way, so each of its columns is from a row higher or lower
+        # in the artwork than the one beside it (part one row, part the next)
+        over = int(origin[0] - PHONE[0])
+        ys, xs = np.mgrid[area[1] : area[3], x0 + over : x1 + over]
+        a = xs + 0.5 - origin[0]
+        row = ys + (2 * a - WIDE) * DROP
+        top = np.floor(row).astype(int)
+        there = (top >= y0) & (top + 1 < y1)
+        top = np.clip(top, 0, art.shape[0] - 2)
+        red = art[top, xs - over, 0] * (1 - (row - top)) + art[top + 1, xs - over, 0] * (row - top)
+        red = np.where(there, red, 0)
+    else:
+        ys, xs = np.mgrid[y0:y1, x0:x1]
+        a = xs + 0.5 - origin[0]
+        red = art[y0:y1, x0:x1, 0].astype(float)
     part = np.clip((red - 30) / 210, 0, 1)[..., None]
-    ys, xs = np.mgrid[y0:y1, x0:x1]
-    a = xs + 0.5 - PHONE[0]
-    b = PHONE[1] + a * DROP - (ys + 0.5)
+    b = origin[1] + a * drop - (ys + 0.5)
     part[(b > HIGH - 12) | (a > WIDE - 8)] = 0  # (the case round the screen is not)
     lit = np.clip(b - light(a) + 0.5, 0, 1)[..., None]
     colour = np.array(ORANGE_LIT) * lit + np.array(ORANGE) * (1 - lit)
-    mine = small[y0 - f.y0 : y1 - f.y0, x0 - f.x0 : x1 - f.x0]
+    mine = small[ys[0, 0] - f.y0 : ys[-1, 0] + 1 - f.y0, xs[0, 0] - f.x0 : xs[0, -1] + 1 - f.x0]
     mine[..., :3] = mine[..., :3] * (1 - part) + colour * part
-    img.alpha_composite(Image.fromarray(np.round(small).astype(np.uint8)), PHONE_AREA[:2])
+    img.alpha_composite(Image.fromarray(np.round(small).astype(np.uint8)), area[:2])
 
 
 def draw_badge(img):

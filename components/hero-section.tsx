@@ -25,6 +25,7 @@ import returnBase from "@/public/hero-variation-smart/fx/return-base.png";
 import returnPhoneBooked from "@/public/hero-variation-smart/fx/return-phone-booked.png";
 import returnPhoneReceived from "@/public/hero-variation-smart/fx/return-phone-received.png";
 import returnHand from "@/public/hero-variation-smart/fx/return-hand.png";
+import returnMan from "@/public/hero-variation-smart/fx/return-man.png";
 import returnTruck from "@/public/hero-variation-smart/fx/return-truck.png";
 import returnParcel from "@/public/hero-variation-smart/fx/return-parcel.png";
 import fulfilBase from "@/public/hero-variation-smart/fx/fulfil-base.png";
@@ -190,15 +191,16 @@ const fulfilFx: ArtFx = {
 
 // Returns has the same round the other way round from Fulfillment's: things
 // coming back. A return is booked on the phone (bottom left), and the van
-// that waits beside it drives off the picture with the parcel, throwing it
-// across to the warehouse (bottom right) as it goes: it lands in front of
-// the warehouse's door and goes in. From there the round is light alone, on
-// to the warehouse floor (top right) and the returns desk (top left), and
-// back to the phone, which turns over to say RETURN RECEIVED until the next
-// round, while the van comes back to its place. The ring passes through the
-// middle of all four pads. The stations are not where the artwork has them,
+// that waits on that pad, behind the man, drives off the picture with the
+// parcel, throwing it across to the warehouse (bottom right) as it goes: it
+// lands in front of the warehouse's door and goes in. From there the round
+// is light alone, on to the warehouse floor (top right), by when the van is
+// back in its place, and the returns desk (top left), and back to the
+// phone, which turns over to say RETURN RECEIVED until the next round. The
+// ring passes through the middle of all four pads. The stations are not where the artwork has them,
 // and the warehouse, the van, the parcel, the phone, the man at it and the
-// hand in front of it come from Fulfillment's picture:
+// hand in front of it come from Fulfillment's picture (the man and his
+// phone turned round, to stand along the top left edge of their pad):
 // scripts/hero_stations.py, and build-hero-fx.py prints their boxes.
 const returnFx: ArtFx = {
   ...hubFx("return", 743),
@@ -215,11 +217,14 @@ const returnFx: ArtFx = {
     ],
     pad: [180, 18],
     receipt: {
-      phone: { src: returnPhoneBooked.src, delivered: returnPhoneReceived.src, x: 322, y: 529, w: 124, h: 278, axis: 0.452 },
-      hand: { src: returnHand.src, x: 327, y: 675, w: 23, h: 40 },
+      // (this phone is Fulfillment's turned round, left to right: the
+      // thickness of its case is down the left of its picture)
+      phone: { src: returnPhoneBooked.src, delivered: returnPhoneReceived.src, x: 109, y: 529, w: 124, h: 278, axis: 0.548 },
+      hand: { src: returnHand.src, x: 205, y: 675, w: 23, h: 40 },
     },
     collection: {
-      truck: { src: returnTruck.src, x: 481, y: 646, w: 245, h: 230 },
+      truck: { src: returnTruck.src, x: 231, y: 590, w: 245, h: 230 },
+      front: { src: returnMan.src, x: 207, y: 669, w: 68, h: 147 },
       parcel: { src: returnParcel.src, w: 46, h: 52, foot: [23, 38] },
       // Out over the back of the van's roof, down on to the pad between the
       // warehouse's corner and its forklift, and in at the door
