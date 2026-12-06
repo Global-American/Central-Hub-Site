@@ -114,7 +114,7 @@ export default function ServicesSection() {
               <Reveal className="grid items-center gap-8 lg:grid-cols-2 lg:gap-x-16">
                 <div
                   className={`${artSide(index)} lg:row-start-1 ${
-                    brand.integrations ? "" : "lg:row-span-2"
+                    brand.division ? "" : "lg:row-span-2"
                   }`}
                 >
                   <div className="relative flex aspect-[4/3] w-full items-center justify-center [container-type:size]">
@@ -177,10 +177,11 @@ export default function ServicesSection() {
                   )}
                 </div>
 
-                {/* ... and under those, level with the buttons, its tagline
-                    (the bulb hangs from above the line: room for its cord
-                    where the tagline comes straight after the logos) */}
-                {brand.integrations && (
+                {/* ... and under those, level with the buttons, the tagline
+                    of each of the two divisions (the bulb hangs from above
+                    the line: room for its cord where the tagline comes
+                    straight after the logos or the picture) */}
+                {brand.division && (
                   <div className={`${artSide(index)} flex justify-center pt-4 lg:row-start-2 lg:pt-0`}>
                     <BrandTagline
                       tagline={brand.tagline}
