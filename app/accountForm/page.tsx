@@ -1009,6 +1009,25 @@ export default function AccountFormPage() {
                 >
                   <div className="space-y-5">
                     <div>
+                      <label htmlFor="country" className={labelClass}>
+                        Country <Required />
+                      </label>
+                      <SelectField
+                        id="country"
+                        name="country"
+                        required
+                        value={formData.country}
+                        onChange={handleInputChange}
+                      >
+                        {ALL_COUNTRIES.map((country) => (
+                          <option key={country} value={country}>
+                            {country}
+                          </option>
+                        ))}
+                      </SelectField>
+                    </div>
+
+                    <div>
                       <label htmlFor="companyAddress" className={labelClass}>
                         Company Address <Required />
                       </label>
@@ -1039,43 +1058,14 @@ export default function AccountFormPage() {
 
                     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                       <div>
-                        <label htmlFor="postalZipCode" className={labelClass}>
-                          Postal / Zip Code
-                        </label>
-                        <input
-                          id="postalZipCode"
-                          name="postalZipCode"
-                          type="text"
-                          value={formData.postalZipCode}
-                          onChange={handleInputChange}
-                          className={fieldClass}
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="country" className={labelClass}>
-                          Country
-                        </label>
-                        <SelectField
-                          id="country"
-                          name="country"
-                          value={formData.country}
-                          onChange={handleInputChange}
-                        >
-                          {ALL_COUNTRIES.map((country) => (
-                            <option key={country} value={country}>
-                              {country}
-                            </option>
-                          ))}
-                        </SelectField>
-                      </div>
-                      <div>
                         <label htmlFor="city" className={labelClass}>
-                          City
+                          City <Required />
                         </label>
                         <input
                           id="city"
                           name="city"
                           type="text"
+                          required
                           value={formData.city}
                           onChange={handleInputChange}
                           className={fieldClass}
@@ -1083,13 +1073,27 @@ export default function AccountFormPage() {
                       </div>
                       <div>
                         <label htmlFor="stateRegion" className={labelClass}>
-                          State/Region/Province
+                          State/Region/Province/County
                         </label>
                         <input
                           id="stateRegion"
                           name="stateRegion"
                           type="text"
                           value={formData.stateRegion}
+                          onChange={handleInputChange}
+                          className={fieldClass}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="postalZipCode" className={labelClass}>
+                          Postal / Zip Code <Required />
+                        </label>
+                        <input
+                          id="postalZipCode"
+                          name="postalZipCode"
+                          type="text"
+                          required
+                          value={formData.postalZipCode}
                           onChange={handleInputChange}
                           className={fieldClass}
                         />

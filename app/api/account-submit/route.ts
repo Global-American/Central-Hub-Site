@@ -21,7 +21,10 @@ const BILLING_ACCOUNTS_SECRET =
 // The fields the account form itself insists on
 const REQUIRED_TEXT_FIELDS: [field: string, label: string][] = [
   ["companyName", "Company name"],
+  ["country", "Country"],
   ["companyAddress", "Company address"],
+  ["city", "City"],
+  ["postalZipCode", "Postal / zip code"],
   ["signature", "Signature"],
 ];
 
