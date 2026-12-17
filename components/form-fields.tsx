@@ -456,6 +456,82 @@ export function OptionToggle({
   );
 }
 
+const tileColumnsClass = {
+  2: "grid-cols-1 sm:grid-cols-2",
+  3: "grid-cols-2 sm:grid-cols-3",
+};
+
+/** A question answered by ticking tiles. With `type="checkbox"` any number
+    can be ticked; with `type="radio"` only one. `selected` holds the ticked
+    options either way. Anything passed as children (a "please specify"
+    field for an Other option, say) sits under the tiles. */
+export function ChoiceTiles({
+  label,
+  name,
+  type = "checkbox",
+  options,
+  selected,
+  onToggle,
+  columns = 2,
+  children,
+}: {
+  label: string;
+  name: string;
+  type?: "checkbox" | "radio";
+  options: string[];
+  selected: string[];
+  onToggle: (option: string) => void;
+  columns?: 2 | 3;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div>
+      <p
+        id={`${name}-label`}
+        className="mb-2 text-sm font-semibold text-[#1F447B]"
+      >
+        {label}
+        {type === "checkbox" && (
+          <span className="font-normal text-[#324A6D]/70">
+            {" "}
+            (select all that apply)
+          </span>
+        )}
+      </p>
+      <div
+        role={type === "radio" ? "radiogroup" : "group"}
+        aria-labelledby={`${name}-label`}
+        className={`grid gap-3 ${tileColumnsClass[columns]}`}
+      >
+        {options.map((option) => {
+          const checked = selected.includes(option);
+          return (
+            <label
+              key={option}
+              className={`flex cursor-pointer items-center gap-3 rounded-lg border-2 px-4 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#EB993C] has-[:focus-visible]:ring-offset-2 ${
+                checked ? selectedTileClass : idleTileClass
+              }`}
+            >
+              <input
+                type={type}
+                name={name}
+                value={option}
+                checked={checked}
+                onChange={() => onToggle(option)}
+                className={checkboxClass}
+              />
+              <span className="min-w-0 text-sm font-medium text-[#324A6D]">
+                {option}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      {children && <div className="mt-3">{children}</div>}
+    </div>
+  );
+}
+
 export function SegmentedControl({
   label,
   name,

@@ -6,9 +6,13 @@ import CaptchaGate, { CaptchaLocked } from "@/components/captcha-gate";
 import { CAPTCHA_ENABLED } from "@/components/turnstile-widget";
 import { Plus, X } from "lucide-react";
 import {
+  ChoiceTiles,
+  FormNotice,
+  type FormNoticeContent,
   FormSection,
   JoinedSelect,
   Required,
+  SegmentedControl,
   SelectField,
   StepActions,
   StepTrail,
@@ -19,6 +23,7 @@ import {
   joinedFieldClass,
   joinedInputClass,
   labelClass,
+  questionClass,
   removeButtonClass,
   switchTrackClass,
   unitCardClass,
@@ -312,6 +317,91 @@ const INDUSTRY_SECTORS = [
   "Toys and Educational",
 ];
 
+// Options for the shipping profile questions (steps 5 to 7). These follow
+// the paper Lead Qualification & Onboarding Form.
+const LABEL_PAYMENT_METHODS = [
+  "Directly with carrier",
+  "Through a third-party reseller/platform",
+  "Pay as you ship at drop-off locations",
+  "Other",
+];
+
+const LABEL_CREATION_METHODS = [
+  "Carrier website directly",
+  "Third-party shipping platform",
+  "Marketplace platform",
+  "Manually at drop-off",
+  "Other",
+];
+
+const PAIN_POINTS = [
+  "Cost",
+  "Time-consuming process",
+  "Too much manual work",
+  "Poor support",
+  "Limited integrations",
+  "Difficult onboarding",
+  "Other",
+];
+
+const CARRIERS = ["UPS", "FedEx", "DHL", "USPS", "Global American", "Other"];
+
+const CARRIER_ACCOUNT_OWNERSHIP = [
+  "Own direct carrier accounts",
+  "Third-party carrier accounts",
+  "Mix of both",
+  "Not sure",
+];
+
+const ORDER_SOURCES = [
+  "Phone",
+  "Email",
+  "Own website",
+  "Shopify",
+  "WooCommerce",
+  "Amazon",
+  "eBay",
+  "Walmart",
+  "Etsy",
+  "SHEIN",
+  "Temu",
+  "TikTok Shop",
+  "Other marketplace",
+  "Other shopping cart",
+];
+
+const WEEKLY_SHIPMENT_RANGES = [
+  "0-25",
+  "25-75",
+  "75-125",
+  "125-200",
+  "200-300",
+  "300+",
+];
+
+const INTEGRATION_TYPES = [
+  "Shopping cart",
+  "Marketplace",
+  "WMS",
+  "ERP",
+  "Inventory management software",
+  "Accounting software",
+  "Other",
+];
+
+const PRICING_STRUCTURES = ["Per label", "Per shipment", "Subscription", "Other"];
+
+const CHANGE_TIMELINES = [
+  "Immediately",
+  "Within 1 month",
+  "1-3 months",
+  "3+ months",
+  "Just researching",
+];
+
+const toOptions = (values: string[]) =>
+  values.map((value) => ({ value, label: value }));
+
 // What the form starts with, and goes back to once it has been sent
 const INITIAL_FORM_DATA = {
   companyName: "",
@@ -343,9 +433,103 @@ const INITIAL_FORM_DATA = {
   usFederalTaxClassification: "",
   usIncomeTaxReturnName: "",
   usBusinessDisregardedEntityName: "",
+  // Decision-making
+  finalDecisionMaker: "",
+  otherPeopleInvolved: "",
+  timelineToChange: "",
+  // Current shipping setup
+  labelPaymentMethods: [] as string[],
+  labelPaymentOther: "",
+  directCarriers: "",
+  carrierRep: "",
+  thirdPartyLabelProvider: "",
+  dropOffCarrierLocation: "",
+  // Label creation
+  labelCreationMethods: [] as string[],
+  labelCreationOther: "",
+  thirdPartyPlatformName: "",
+  happyWithCurrentSystem: "",
+  painPoints: [] as string[],
+  painPointsOther: "",
+  // Carriers
+  carriersUsed: [] as string[],
+  carriersUsedOther: "",
+  carrierAccountOwnership: "",
+  // Order sources and volume
+  orderSources: [] as string[],
+  otherMarketplace: "",
+  otherShoppingCart: "",
+  ordersInOneSystem: "",
+  orderSystemName: "",
+  orderManagementMethod: "",
+  domesticShipmentsPerWeek: "",
+  exportShipmentsPerWeek: "",
+  // Software and costs
+  shippingSoftware1: "",
+  shippingSoftware2: "",
+  shippingSoftware3: "",
+  essentialIntegrations: "",
+  integrationsRequired: [] as string[],
+  integrationsRequiredOther: "",
+  paysMonthlyForSoftware: "",
+  monthlySoftwareCost: "",
+  softwarePricingStructure: "",
+  removingMonthlyFeeValuable: "",
   termsAccepted: false,
   signature: "",
 };
+
+type FormData = typeof INITIAL_FORM_DATA;
+/** The questions answered by ticking any number of options */
+type ListField = {
+  [K in keyof FormData]: FormData[K] extends string[] ? K : never;
+}[keyof FormData];
+type TextFieldName = {
+  [K in keyof FormData]: FormData[K] extends string ? K : never;
+}[keyof FormData];
+
+// Follow-up answers that are only asked while an option is ticked.
+// Unticking the option clears them, so nothing hidden gets sent.
+const FOLLOW_UP_FIELDS: Partial<
+  Record<ListField, Record<string, TextFieldName[]>>
+> = {
+  labelPaymentMethods: {
+    "Directly with carrier": ["directCarriers", "carrierRep"],
+    "Through a third-party reseller/platform": ["thirdPartyLabelProvider"],
+    "Pay as you ship at drop-off locations": ["dropOffCarrierLocation"],
+    Other: ["labelPaymentOther"],
+  },
+  labelCreationMethods: { Other: ["labelCreationOther"] },
+  painPoints: { Other: ["painPointsOther"] },
+  carriersUsed: { Other: ["carriersUsedOther"] },
+  orderSources: {
+    "Other marketplace": ["otherMarketplace"],
+    "Other shopping cart": ["otherShoppingCart"],
+  },
+  integrationsRequired: { Other: ["integrationsRequiredOther"] },
+};
+
+/** A plain labelled text input; `id` is also the field's name in the form data */
+function TextField({
+  id,
+  label,
+  hint,
+  ...props
+}: {
+  id: TextFieldName;
+  label: string;
+  hint?: string;
+} & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div>
+      <label htmlFor={id} className={labelClass}>
+        {label}
+      </label>
+      <input id={id} name={id} type="text" {...props} className={fieldClass} />
+      {hint && <p className={hintClass}>{hint}</p>}
+    </div>
+  );
+}
 
 const INITIAL_CONTACTS: Contact[] = [
   {
@@ -360,6 +544,9 @@ const INITIAL_CONTACTS: Contact[] = [
 export default function AccountFormPage() {
   // The form stays locked until the visitor passes the captcha
   const [isHuman, setIsHuman] = useState(!CAPTCHA_ENABLED);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  // In-page confirmation or error after sending, in place of browser alerts
+  const [notice, setNotice] = useState<FormNoticeContent | null>(null);
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
 
   const [contacts, setContacts] = useState<Contact[]>(INITIAL_CONTACTS);
@@ -504,6 +691,29 @@ export default function AccountFormPage() {
     }));
   };
 
+  const setField = (field: TextFieldName, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const toggleOption = (field: ListField, option: string) => {
+    setFormData((prev) => {
+      const wasTicked = prev[field].includes(option);
+      const cleared: Partial<Record<TextFieldName, string>> = {};
+      if (wasTicked) {
+        for (const followUp of FOLLOW_UP_FIELDS[field]?.[option] ?? []) {
+          cleared[followUp] = "";
+        }
+      }
+      return {
+        ...prev,
+        ...cleared,
+        [field]: wasTicked
+          ? prev[field].filter((ticked) => ticked !== option)
+          : [...prev[field], option],
+      };
+    });
+  };
+
   const handleTsaKtnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const cleaned = e.target.value.replace(/[^a-zA-Z0-9]/g, "").slice(0, 9);
     setFormData((prev) => ({ ...prev, tsaKtn: cleaned }));
@@ -547,28 +757,89 @@ export default function AccountFormPage() {
     "Address",
     "Billing",
     "Contacts",
+    "Shipping",
+    "Orders",
+    "Software",
     "Terms",
   ]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    setNotice(null);
+
     // Continue submits the form too; only the last step actually sends
     if (!steps.advance()) return;
 
-    console.log("Account Form Submission:", {
+    const payload = {
       ...formData,
-      contacts,
-    });
+      // Contact cards left blank are not sent; the ids only exist for the page
+      contacts: contacts
+        .map(({ id: _id, ...contact }) => contact)
+        .filter((contact) => Object.values(contact).some((value) => value.trim())),
+      metadata: {
+        source: "Global American",
+      },
+    };
 
-    // Back to a blank form on step 1. The captcha stays passed.
-    setFormData(INITIAL_FORM_DATA);
-    setContacts(INITIAL_CONTACTS);
-    steps.reset();
+    setIsSubmitting(true);
+    try {
+      const response = await fetch("/api/account-submit", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          payload,
+        }),
+      });
+
+      if (!response.ok) {
+        const detail = await response
+          .json()
+          .then((data: { message?: string }) => data?.message)
+          .catch(() => undefined);
+        throw new Error(
+          `Failed to submit account request: ${detail || response.statusText}`,
+        );
+      }
+
+      // Back to a blank form on step 1. The captcha stays passed.
+      setFormData(INITIAL_FORM_DATA);
+      setContacts(INITIAL_CONTACTS);
+      steps.reset();
+      setNotice({
+        tone: "success",
+        title: "Account request sent",
+        message: (
+          <p>
+            We&apos;ve received your details and our team will be in touch
+            to finish setting up your account.
+          </p>
+        ),
+      });
+    } catch (error) {
+      console.error("Error submitting account request:", error);
+      const reason = error instanceof Error ? error.message : "";
+      setNotice({
+        tone: "error",
+        title: "We couldn't send your account request",
+        message: (
+          <p>
+            {reason ? `${reason.replace(/\.$/, "")}. ` : ""}Please try again.
+          </p>
+        ),
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const isUS = formData.country === "United States";
   const isUK = formData.country === "United Kingdom";
   const needsEori = EORI_COUNTRIES.has(formData.country);
+  const paysLabels = (method: string) =>
+    formData.labelPaymentMethods.includes(method);
 
   return (
     <div className="flex flex-col min-h-screen text-foreground">
@@ -612,6 +883,13 @@ export default function AccountFormPage() {
               >
                 <StepTrail label="Account setup progress" {...steps.trailProps} />
 
+                {notice?.tone === "success" && (
+                  <FormNotice
+                    notice={notice}
+                    onDismiss={() => setNotice(null)}
+                  />
+                )}
+
                 <FormSection
                   {...steps.stepProps(0)}
                   title="Company Information"
@@ -649,7 +927,7 @@ export default function AccountFormPage() {
 
                     <div>
                       <label htmlFor="natureOfBusiness" className={labelClass}>
-                        Nature of business
+                        Business type / products sold
                       </label>
                       <input
                         id="natureOfBusiness"
@@ -1120,7 +1398,7 @@ export default function AccountFormPage() {
                 <FormSection
                   {...steps.stepProps(3)}
                   title="Contacts"
-                  description="Who we should speak to about shipping, billing and operations."
+                  description="Who we should speak to about shipping, billing and operations, and who makes the decision."
                 >
                   <div className="space-y-4">
                     {contacts.map((contact, index) => (
@@ -1234,10 +1512,445 @@ export default function AccountFormPage() {
                       Add Contact
                     </button>
                   </div>
+
+                  <div>
+                    <h3 className={questionClass}>Decision-making</h3>
+                    <div className="space-y-5">
+                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                        <TextField
+                          id="finalDecisionMaker"
+                          label="Final decision-maker"
+                          value={formData.finalDecisionMaker}
+                          onChange={handleInputChange}
+                        />
+                        <TextField
+                          id="otherPeopleInvolved"
+                          label="Other people involved"
+                          value={formData.otherPeopleInvolved}
+                          onChange={handleInputChange}
+                        />
+                      </div>
+                      <ChoiceTiles
+                        type="radio"
+                        label="Timeline to change"
+                        name="timelineToChange"
+                        columns={3}
+                        options={CHANGE_TIMELINES}
+                        selected={[formData.timelineToChange]}
+                        onToggle={(option) =>
+                          setField("timelineToChange", option)
+                        }
+                      />
+                    </div>
+                  </div>
                 </FormSection>
 
                 <FormSection
                   {...steps.stepProps(4)}
+                  title="Current Shipping Setup"
+                  description="How you pay for and create your shipping labels today, and which carriers you use."
+                >
+                  <div>
+                    <h3 className={questionClass}>Paying for labels</h3>
+                    <div className="space-y-5">
+                      <ChoiceTiles
+                        label="How do you currently pay for your shipping labels?"
+                        name="labelPaymentMethods"
+                        options={LABEL_PAYMENT_METHODS}
+                        selected={formData.labelPaymentMethods}
+                        onToggle={(option) =>
+                          toggleOption("labelPaymentMethods", option)
+                        }
+                      />
+                      {formData.labelPaymentMethods.length > 0 && (
+                        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                          {paysLabels("Directly with carrier") && (
+                            <>
+                              <TextField
+                                id="directCarriers"
+                                label="Which carrier(s) do you pay directly?"
+                                value={formData.directCarriers}
+                                onChange={handleInputChange}
+                              />
+                              <TextField
+                                id="carrierRep"
+                                label="Do you have a carrier rep?"
+                                value={formData.carrierRep}
+                                onChange={handleInputChange}
+                              />
+                            </>
+                          )}
+                          {paysLabels(
+                            "Through a third-party reseller/platform",
+                          ) && (
+                            <TextField
+                              id="thirdPartyLabelProvider"
+                              label="Who do you buy labels through?"
+                              value={formData.thirdPartyLabelProvider}
+                              onChange={handleInputChange}
+                            />
+                          )}
+                          {paysLabels(
+                            "Pay as you ship at drop-off locations",
+                          ) && (
+                            <TextField
+                              id="dropOffCarrierLocation"
+                              label="Which carrier / drop-off location?"
+                              value={formData.dropOffCarrierLocation}
+                              onChange={handleInputChange}
+                            />
+                          )}
+                          {paysLabels("Other") && (
+                            <TextField
+                              id="labelPaymentOther"
+                              label="How else do you pay for labels?"
+                              value={formData.labelPaymentOther}
+                              onChange={handleInputChange}
+                            />
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className={questionClass}>Label creation process</h3>
+                    <div className="space-y-5">
+                      <ChoiceTiles
+                        label="How do you currently create your shipping labels?"
+                        name="labelCreationMethods"
+                        options={LABEL_CREATION_METHODS}
+                        selected={formData.labelCreationMethods}
+                        onToggle={(option) =>
+                          toggleOption("labelCreationMethods", option)
+                        }
+                      >
+                        {formData.labelCreationMethods.includes("Other") && (
+                          <div className="sm:max-w-[calc(50%-0.625rem)]">
+                            <TextField
+                              id="labelCreationOther"
+                              label="How else do you create labels?"
+                              value={formData.labelCreationOther}
+                              onChange={handleInputChange}
+                            />
+                          </div>
+                        )}
+                      </ChoiceTiles>
+                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                        <TextField
+                          id="thirdPartyPlatformName"
+                          label="Third-party platform name"
+                          hint="Examples: ShipStation, Shippo, Pirate Ship, EasyShip, ShipTheory, Shipmate, ShippyPro, FlavourCloud, EasyPost"
+                          value={formData.thirdPartyPlatformName}
+                          onChange={handleInputChange}
+                        />
+                        <SegmentedControl
+                          label="Are you happy with your current system?"
+                          name="happyWithCurrentSystem"
+                          value={formData.happyWithCurrentSystem}
+                          options={toOptions(["Yes", "No", "Somewhat"])}
+                          onChange={(value) =>
+                            setField("happyWithCurrentSystem", value)
+                          }
+                        />
+                      </div>
+                      <ChoiceTiles
+                        label="Main issues / pain points"
+                        name="painPoints"
+                        options={PAIN_POINTS}
+                        selected={formData.painPoints}
+                        onToggle={(option) => toggleOption("painPoints", option)}
+                      >
+                        {formData.painPoints.includes("Other") && (
+                          <div className="sm:max-w-[calc(50%-0.625rem)]">
+                            <TextField
+                              id="painPointsOther"
+                              label="What other issues do you have?"
+                              value={formData.painPointsOther}
+                              onChange={handleInputChange}
+                            />
+                          </div>
+                        )}
+                      </ChoiceTiles>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className={questionClass}>Carriers currently used</h3>
+                    <div className="space-y-5">
+                      <ChoiceTiles
+                        label="Which carriers do you currently use?"
+                        name="carriersUsed"
+                        columns={3}
+                        options={CARRIERS}
+                        selected={formData.carriersUsed}
+                        onToggle={(option) =>
+                          toggleOption("carriersUsed", option)
+                        }
+                      >
+                        {formData.carriersUsed.includes("Other") && (
+                          <div className="sm:max-w-[calc(50%-0.625rem)]">
+                            <TextField
+                              id="carriersUsedOther"
+                              label="Which other carriers?"
+                              value={formData.carriersUsedOther}
+                              onChange={handleInputChange}
+                            />
+                          </div>
+                        )}
+                      </ChoiceTiles>
+                      <ChoiceTiles
+                        type="radio"
+                        label="Are these your own direct carrier accounts or provided through a third party?"
+                        name="carrierAccountOwnership"
+                        options={CARRIER_ACCOUNT_OWNERSHIP}
+                        selected={[formData.carrierAccountOwnership]}
+                        onToggle={(option) =>
+                          setField("carrierAccountOwnership", option)
+                        }
+                      />
+                    </div>
+                  </div>
+                </FormSection>
+
+                <FormSection
+                  {...steps.stepProps(5)}
+                  title="Orders and Volume"
+                  description="Where your orders come from and how many shipments you send."
+                >
+                  <div>
+                    <h3 className={questionClass}>Order sources</h3>
+                    <div className="space-y-5">
+                      <ChoiceTiles
+                        label="How do you currently receive orders?"
+                        name="orderSources"
+                        columns={3}
+                        options={ORDER_SOURCES}
+                        selected={formData.orderSources}
+                        onToggle={(option) =>
+                          toggleOption("orderSources", option)
+                        }
+                      >
+                        {(formData.orderSources.includes("Other marketplace") ||
+                          formData.orderSources.includes(
+                            "Other shopping cart",
+                          )) && (
+                          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                            {formData.orderSources.includes(
+                              "Other marketplace",
+                            ) && (
+                              <TextField
+                                id="otherMarketplace"
+                                label="Which other marketplace?"
+                                value={formData.otherMarketplace}
+                                onChange={handleInputChange}
+                              />
+                            )}
+                            {formData.orderSources.includes(
+                              "Other shopping cart",
+                            ) && (
+                              <TextField
+                                id="otherShoppingCart"
+                                label="Which other shopping cart?"
+                                value={formData.otherShoppingCart}
+                                onChange={handleInputChange}
+                              />
+                            )}
+                          </div>
+                        )}
+                      </ChoiceTiles>
+                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                        <SegmentedControl
+                          label="Do all orders feed into one system?"
+                          name="ordersInOneSystem"
+                          value={formData.ordersInOneSystem}
+                          options={toOptions(["Yes", "No"])}
+                          onChange={(value) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              ordersInOneSystem: value,
+                              orderSystemName:
+                                value === "Yes" ? prev.orderSystemName : "",
+                              orderManagementMethod:
+                                value === "No"
+                                  ? prev.orderManagementMethod
+                                  : "",
+                            }))
+                          }
+                        />
+                        {formData.ordersInOneSystem === "Yes" && (
+                          <TextField
+                            id="orderSystemName"
+                            label="Which system?"
+                            value={formData.orderSystemName}
+                            onChange={handleInputChange}
+                          />
+                        )}
+                        {formData.ordersInOneSystem === "No" && (
+                          <TextField
+                            id="orderManagementMethod"
+                            label="How are orders managed?"
+                            value={formData.orderManagementMethod}
+                            onChange={handleInputChange}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className={questionClass}>Shipment volume</h3>
+                    <div className="space-y-5">
+                      <ChoiceTiles
+                        type="radio"
+                        label="Average domestic shipments per week"
+                        name="domesticShipmentsPerWeek"
+                        columns={3}
+                        options={WEEKLY_SHIPMENT_RANGES}
+                        selected={[formData.domesticShipmentsPerWeek]}
+                        onToggle={(option) =>
+                          setField("domesticShipmentsPerWeek", option)
+                        }
+                      />
+                      <ChoiceTiles
+                        type="radio"
+                        label="Average US export shipments per week"
+                        name="exportShipmentsPerWeek"
+                        columns={3}
+                        options={WEEKLY_SHIPMENT_RANGES}
+                        selected={[formData.exportShipmentsPerWeek]}
+                        onToggle={(option) =>
+                          setField("exportShipmentsPerWeek", option)
+                        }
+                      />
+                    </div>
+                  </div>
+                </FormSection>
+
+                <FormSection
+                  {...steps.stepProps(6)}
+                  title="Software and Costs"
+                  description="The software you ship with today, what it needs to connect to and what it costs."
+                >
+                  <div>
+                    <h3 className={questionClass}>
+                      Software / integration requirements
+                    </h3>
+                    <div className="space-y-5">
+                      <div>
+                        <p
+                          id="shippingSoftware-label"
+                          className={labelClass}
+                        >
+                          Current shipping/order software used
+                        </p>
+                        <div
+                          role="group"
+                          aria-labelledby="shippingSoftware-label"
+                          className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+                        >
+                          {(
+                            [
+                              "shippingSoftware1",
+                              "shippingSoftware2",
+                              "shippingSoftware3",
+                            ] as const
+                          ).map((field, index) => (
+                            <input
+                              key={field}
+                              name={field}
+                              type="text"
+                              aria-label={`Software ${index + 1}`}
+                              placeholder={`${index + 1}.`}
+                              value={formData[field]}
+                              onChange={handleInputChange}
+                              className={fieldClass}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <TextField
+                        id="essentialIntegrations"
+                        label="Essential integrations"
+                        value={formData.essentialIntegrations}
+                        onChange={handleInputChange}
+                      />
+                      <ChoiceTiles
+                        label="Do you require integration with any of the following?"
+                        name="integrationsRequired"
+                        options={INTEGRATION_TYPES}
+                        selected={formData.integrationsRequired}
+                        onToggle={(option) =>
+                          toggleOption("integrationsRequired", option)
+                        }
+                      >
+                        {formData.integrationsRequired.includes("Other") && (
+                          <div className="sm:max-w-[calc(50%-0.625rem)]">
+                            <TextField
+                              id="integrationsRequiredOther"
+                              label="Which other integrations?"
+                              value={formData.integrationsRequiredOther}
+                              onChange={handleInputChange}
+                            />
+                          </div>
+                        )}
+                      </ChoiceTiles>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className={questionClass}>Current costs</h3>
+                    <div className="space-y-5">
+                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                        <SegmentedControl
+                          label="Do you pay monthly for shipping software?"
+                          name="paysMonthlyForSoftware"
+                          value={formData.paysMonthlyForSoftware}
+                          options={toOptions(["Yes", "No", "Not sure"])}
+                          onChange={(value) =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              paysMonthlyForSoftware: value,
+                              monthlySoftwareCost:
+                                value === "Yes" ? prev.monthlySoftwareCost : "",
+                            }))
+                          }
+                        />
+                        {formData.paysMonthlyForSoftware === "Yes" && (
+                          <TextField
+                            id="monthlySoftwareCost"
+                            label="Monthly amount"
+                            placeholder="e.g. $99"
+                            value={formData.monthlySoftwareCost}
+                            onChange={handleInputChange}
+                          />
+                        )}
+                      </div>
+                      <ChoiceTiles
+                        type="radio"
+                        label="Pricing structure"
+                        name="softwarePricingStructure"
+                        options={PRICING_STRUCTURES}
+                        selected={[formData.softwarePricingStructure]}
+                        onToggle={(option) =>
+                          setField("softwarePricingStructure", option)
+                        }
+                      />
+                      <SegmentedControl
+                        label="Would removing a monthly software fee be valuable?"
+                        name="removingMonthlyFeeValuable"
+                        value={formData.removingMonthlyFeeValuable}
+                        options={toOptions(["Yes", "No", "Maybe"])}
+                        onChange={(value) =>
+                          setField("removingMonthlyFeeValuable", value)
+                        }
+                      />
+                    </div>
+                  </div>
+                </FormSection>
+
+                <FormSection
+                  {...steps.stepProps(7)}
                   title="Terms and Conditions"
                   description="Review and sign to send your account request."
                 >
@@ -1279,9 +1992,17 @@ export default function AccountFormPage() {
                   </div>
                 </FormSection>
 
+                {notice?.tone === "error" && (
+                  <FormNotice
+                    notice={notice}
+                    onDismiss={() => setNotice(null)}
+                  />
+                )}
+
                 <StepActions
                   {...steps.actionProps}
                   submitLabel="Submit Account Request"
+                  busyLabel={isSubmitting ? "Sending…" : undefined}
                 />
               </form>
             </CaptchaLocked>
