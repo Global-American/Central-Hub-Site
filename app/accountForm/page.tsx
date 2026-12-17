@@ -317,8 +317,8 @@ const INDUSTRY_SECTORS = [
   "Toys and Educational",
 ];
 
-// Options for the shipping profile questions (steps 5 to 7). These follow
-// the paper Lead Qualification & Onboarding Form.
+// Options for the Trading Template step. Its questions follow the paper
+// Lead Qualification & Onboarding Form.
 const LABEL_PAYMENT_METHODS = [
   "Directly with carrier",
   "Through a third-party reseller/platform",
@@ -757,9 +757,7 @@ export default function AccountFormPage() {
     "Address",
     "Billing",
     "Contacts",
-    "Shipping",
-    "Orders",
-    "Software",
+    "Trading Template",
     "Terms",
   ]);
 
@@ -1398,7 +1396,7 @@ export default function AccountFormPage() {
                 <FormSection
                   {...steps.stepProps(3)}
                   title="Contacts"
-                  description="Who we should speak to about shipping, billing and operations, and who makes the decision."
+                  description="Who we should speak to about shipping, billing and operations."
                 >
                   <div className="space-y-4">
                     {contacts.map((contact, index) => (
@@ -1512,43 +1510,12 @@ export default function AccountFormPage() {
                       Add Contact
                     </button>
                   </div>
-
-                  <div>
-                    <h3 className={questionClass}>Decision-making</h3>
-                    <div className="space-y-5">
-                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                        <TextField
-                          id="finalDecisionMaker"
-                          label="Final decision-maker"
-                          value={formData.finalDecisionMaker}
-                          onChange={handleInputChange}
-                        />
-                        <TextField
-                          id="otherPeopleInvolved"
-                          label="Other people involved"
-                          value={formData.otherPeopleInvolved}
-                          onChange={handleInputChange}
-                        />
-                      </div>
-                      <ChoiceTiles
-                        type="radio"
-                        label="Timeline to change"
-                        name="timelineToChange"
-                        columns={3}
-                        options={CHANGE_TIMELINES}
-                        selected={[formData.timelineToChange]}
-                        onToggle={(option) =>
-                          setField("timelineToChange", option)
-                        }
-                      />
-                    </div>
-                  </div>
                 </FormSection>
 
                 <FormSection
                   {...steps.stepProps(4)}
-                  title="Current Shipping Setup"
-                  description="How you pay for and create your shipping labels today, and which carriers you use."
+                  title="Trading Template"
+                  description="How you ship today: labels, orders, volumes, carriers, software and costs, and who decides on a change."
                 >
                   <div>
                     <h3 className={questionClass}>Paying for labels</h3>
@@ -1676,49 +1643,6 @@ export default function AccountFormPage() {
                   </div>
 
                   <div>
-                    <h3 className={questionClass}>Carriers currently used</h3>
-                    <div className="space-y-5">
-                      <ChoiceTiles
-                        label="Which carriers do you currently use?"
-                        name="carriersUsed"
-                        columns={3}
-                        options={CARRIERS}
-                        selected={formData.carriersUsed}
-                        onToggle={(option) =>
-                          toggleOption("carriersUsed", option)
-                        }
-                      >
-                        {formData.carriersUsed.includes("Other") && (
-                          <div className="sm:max-w-[calc(50%-0.625rem)]">
-                            <TextField
-                              id="carriersUsedOther"
-                              label="Which other carriers?"
-                              value={formData.carriersUsedOther}
-                              onChange={handleInputChange}
-                            />
-                          </div>
-                        )}
-                      </ChoiceTiles>
-                      <ChoiceTiles
-                        type="radio"
-                        label="Are these your own direct carrier accounts or provided through a third party?"
-                        name="carrierAccountOwnership"
-                        options={CARRIER_ACCOUNT_OWNERSHIP}
-                        selected={[formData.carrierAccountOwnership]}
-                        onToggle={(option) =>
-                          setField("carrierAccountOwnership", option)
-                        }
-                      />
-                    </div>
-                  </div>
-                </FormSection>
-
-                <FormSection
-                  {...steps.stepProps(5)}
-                  title="Orders and Volume"
-                  description="Where your orders come from and how many shipments you send."
-                >
-                  <div>
                     <h3 className={questionClass}>Order sources</h3>
                     <div className="space-y-5">
                       <ChoiceTiles
@@ -1825,13 +1749,44 @@ export default function AccountFormPage() {
                       />
                     </div>
                   </div>
-                </FormSection>
 
-                <FormSection
-                  {...steps.stepProps(6)}
-                  title="Software and Costs"
-                  description="The software you ship with today, what it needs to connect to and what it costs."
-                >
+                  <div>
+                    <h3 className={questionClass}>Carriers currently used</h3>
+                    <div className="space-y-5">
+                      <ChoiceTiles
+                        label="Which carriers do you currently use?"
+                        name="carriersUsed"
+                        columns={3}
+                        options={CARRIERS}
+                        selected={formData.carriersUsed}
+                        onToggle={(option) =>
+                          toggleOption("carriersUsed", option)
+                        }
+                      >
+                        {formData.carriersUsed.includes("Other") && (
+                          <div className="sm:max-w-[calc(50%-0.625rem)]">
+                            <TextField
+                              id="carriersUsedOther"
+                              label="Which other carriers?"
+                              value={formData.carriersUsedOther}
+                              onChange={handleInputChange}
+                            />
+                          </div>
+                        )}
+                      </ChoiceTiles>
+                      <ChoiceTiles
+                        type="radio"
+                        label="Are these your own direct carrier accounts or provided through a third party?"
+                        name="carrierAccountOwnership"
+                        options={CARRIER_ACCOUNT_OWNERSHIP}
+                        selected={[formData.carrierAccountOwnership]}
+                        onToggle={(option) =>
+                          setField("carrierAccountOwnership", option)
+                        }
+                      />
+                    </div>
+                  </div>
+
                   <div>
                     <h3 className={questionClass}>
                       Software / integration requirements
@@ -1947,10 +1902,41 @@ export default function AccountFormPage() {
                       />
                     </div>
                   </div>
+
+                  <div>
+                    <h3 className={questionClass}>Decision-making</h3>
+                    <div className="space-y-5">
+                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                        <TextField
+                          id="finalDecisionMaker"
+                          label="Final decision-maker"
+                          value={formData.finalDecisionMaker}
+                          onChange={handleInputChange}
+                        />
+                        <TextField
+                          id="otherPeopleInvolved"
+                          label="Other people involved"
+                          value={formData.otherPeopleInvolved}
+                          onChange={handleInputChange}
+                        />
+                      </div>
+                      <ChoiceTiles
+                        type="radio"
+                        label="Timeline to change"
+                        name="timelineToChange"
+                        columns={3}
+                        options={CHANGE_TIMELINES}
+                        selected={[formData.timelineToChange]}
+                        onToggle={(option) =>
+                          setField("timelineToChange", option)
+                        }
+                      />
+                    </div>
+                  </div>
                 </FormSection>
 
                 <FormSection
-                  {...steps.stepProps(7)}
+                  {...steps.stepProps(5)}
                   title="Terms and Conditions"
                   description="Review and sign to send your account request."
                 >
