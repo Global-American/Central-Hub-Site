@@ -751,7 +751,7 @@ export default function AccountFormPage() {
   };
 
   // The form is a wizard: one step on screen at a time, with a breadcrumb
-  // trail above it
+  // trail above it. The visitor can switch to every step on one page instead
   const steps = useFormSteps([
     "Company",
     "Address",

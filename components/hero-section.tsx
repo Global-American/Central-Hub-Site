@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Check, Truck } from "lucide-react";
 import HeroGlobe from "@/components/hero-globe";
+import { LIVE_DEMO_CONTACT_HREF } from "@/lib/demo";
 import HeroArtFx, { type ArtFx } from "@/components/hero-art-fx";
 import { HeroArtUnder } from "@/components/hero-art-loop";
 // The pictures scripts/build-hero-fx.py writes are imported, not named by
@@ -262,6 +263,9 @@ const slides = [
       },
     ],
     description: "",
+    // The button under the list: a quote, where the other slides have
+    // Get Started (to the contact page)
+    cta: { label: "Get a Quote", href: "/quote" },
     textColor: "text-white",
     label: "Shipping",
     graphic: shipBase.src,
@@ -292,6 +296,7 @@ const slides = [
       },
     ],
     description: "",
+    cta: { label: "Get a Quote", href: "/quote" },
     textColor: "text-white",
     label: "Freight",
     graphic: freightBase.src,
@@ -594,9 +599,11 @@ export default function HeroSection() {
               )}
             </div>
 
-            {/* CTA Button */}
+            {/* CTA Buttons: Get Started (or the slide's own: Get a Quote on
+                Shipping and Freight), and Book a Demo, which opens the
+                contact form with "Live demo requested" ticked */}
             <div
-              className={`${
+              className={`flex flex-col gap-3 sm:flex-row sm:gap-4 ${
                 rich ? "pt-0 sm:pt-1" : "pt-4"
               } transition-all duration-500 ease-in-out ${
                 titleAnimation === "animate-in"
@@ -609,7 +616,16 @@ export default function HeroSection() {
                 size="lg"
                 className="bg-accent hover:bg-accent/90 text-accent-foreground font-semibold rounded-md shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 px-8 sm:px-10 xl:px-12 py-4 xl:py-5 text-base sm:text-lg xl:text-xl w-full sm:w-auto"
               >
-                <Link href="/contact">Get Started →</Link>
+                <Link href={slide.cta?.href ?? "/contact"}>
+                  {slide.cta?.label ?? "Get Started"} →
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                className="bg-accent hover:bg-accent/90 text-accent-foreground font-semibold rounded-md shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 px-8 sm:px-10 xl:px-12 py-4 xl:py-5 text-base sm:text-lg xl:text-xl w-full sm:w-auto"
+              >
+                <Link href={LIVE_DEMO_CONTACT_HREF}>Book a Demo</Link>
               </Button>
             </div>
           </div>

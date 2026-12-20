@@ -10,7 +10,9 @@ Writes public/hero-variation-smart/fx/ (see components/hero-art-fx.tsx):
                           the bright part of its rim in metallic blue
                           (hero_landing_pad.py). Freight gets a projector
                           for the page's globe in place of the ring and
-                          dotted globe (hero_projector.py), Returns and
+                          dotted globe (hero_projector.py), and its truck
+                          the wall of its box over the cab, which the
+                          artwork leaves open (wall_truck), Returns and
                           Fulfillment a circuit board in place of the cog
                           (hero_circuit_board.py). Returns' stations
                           are changed round: the desk goes top left (with
@@ -76,7 +78,7 @@ import sys
 from collections import deque
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 from hero_circuit_board import find_traces, swap_cog
 from hero_delivery import take_delivery
@@ -105,6 +107,15 @@ ONLY = tuple(sys.argv[1:])
 SHIP_PARCELS = [((985, 826.5), -0.57), ((1044.5, 571), 0.54)]
 BADGE = 14
 BADGE_ICON = os.path.join(ROOT, "..", "shipItSmartIcon.png")
+
+# The Freight picture's truck: the wall of its box that faces us over the
+# cab. The artwork draws only a strip of it under the edge of the roof and a
+# piece beside the cab, and leaves the rest empty, so the page shows through
+# between the roof and the cab. Its corners, clockwise from the top left
+# (the top ones are under the roof, the bottom ones behind the cab), and a
+# place where the artwork has that wall, to take its colour from
+TRUCK_WALL = [(575, 712), (639, 748), (639, 788), (575, 752)]
+TRUCK_WALL_DRAWN = (600, 732)
 
 
 def load(name):
@@ -236,6 +247,24 @@ def stick_badges(a, parcels):
     return np.array(img)
 
 
+def wall_truck(a):
+    """The Freight truck's box with the whole of the wall over its cab, in
+    the colour the artwork has the rest of that wall: put in behind what is
+    drawn, so the roof, the cab and the strip of it that is there stay as
+    they are."""
+    ss = 4  # drawn oversized and scaled down, so its edge comes out smooth
+    xs, ys = zip(*TRUCK_WALL)
+    x0, y0, x1, y1 = min(xs) - 2, min(ys) - 2, max(xs) + 2, max(ys) + 2
+    shape = Image.new("L", ((x1 - x0) * ss, (y1 - y0) * ss), 0)
+    ImageDraw.Draw(shape).polygon([((x - x0) * ss, (y - y0) * ss) for x, y in TRUCK_WALL], fill=255)
+    wall = Image.new("RGBA", (x1 - x0, y1 - y0), tuple(a[TRUCK_WALL_DRAWN[1], TRUCK_WALL_DRAWN[0], :3]) + (255,))
+    wall.putalpha(shape.reduce(ss))
+    wall.alpha_composite(Image.fromarray(a[y0:y1, x0:x1]))
+    out = a.copy()
+    out[y0:y1, x0:x1] = np.array(wall)
+    return out
+
+
 def channels(a):
     return [a[..., i].astype(int) for i in range(4)]
 
@@ -266,7 +295,7 @@ def main():
     save_lines(cyan, a, "ship-lines.webp")
 
     print("Freight")
-    a = load("freight-it-smart.png")
+    a = wall_truck(load("freight-it-smart.png"))
     base, taken = split(
         a,
         {"freight-ship": (300, 700), "freight-truck": (680, 720), "freight-plane": (1000, 760)},

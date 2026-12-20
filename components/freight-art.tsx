@@ -40,7 +40,7 @@ const VEHICLES: {
   trip: number;
   delay: number;
 }[] = [
-  { name: "truck", src: truck, box: [350, 175, 338, 321], from: [50, -28.9], trip: 1.7, delay: 0.15 },
+  { name: "truck", src: truck, box: [349, 175, 342, 324], from: [50, -28.9], trip: 1.7, delay: 0.15 },
   { name: "ship", src: ship, box: [951, 598, 383, 296], from: [38, -21.5], trip: 2.4, delay: 0.5 },
   { name: "plane", src: plane, box: [175, 647, 324, 244], from: [-30, -20.7], trip: 2.3, delay: 0.9 },
 ];

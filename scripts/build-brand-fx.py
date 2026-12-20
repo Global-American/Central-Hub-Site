@@ -31,7 +31,9 @@ components/freight-art.tsx:
                           cyan quarter painted the blue of the rest of its
                           band (the page draws that quarter itself)
   freight-truck.png, freight-plane.png, freight-ship.png
-                          each on its own, cropped to its box
+                          each on its own, cropped to its box (the truck
+                          with its dark parts, which this picture leaves
+                          out, from the hero's Freight picture: mend_truck)
   freight-ring.webp       the pad's bright band, as a mask for the quarter
 
 It cuts the Return itSmart and Fulfill itSmart card pictures too (platforms
@@ -393,6 +395,17 @@ STRIPS = {
     "plane": ((440, 680, 620, 790), (362, 803)),
 }
 
+# The truck: the card picture has it without its dark parts (the wall of its
+# box over the cab, the skirt under the box, its back end and the arches
+# round its wheels), but for scraps of them, so the page shows through the
+# truck and its wheels stand apart from it. The hero's Freight picture has
+# the same truck whole (scripts/build-hero-fx.py cuts it out: run that first
+# if that picture changes), so those parts come from there. That truck is
+# smaller: how many times this one is its size, and where the corner of its
+# picture falls on this picture
+HERO_TRUCK = os.path.join(ROOT, "..", "hero-variation-smart", "fx", "freight-truck.png")
+TRUCK_FIT = (1.298, 341.5, 167.3)
+
 
 def line_strip(a):
     """The strips of lines to the phone: their glow and the navy between."""
@@ -594,6 +607,66 @@ def tidy_pad(base, a, outer, inner, navy, plane, drop):
     base[..., 3] = np.round(alpha[..., 0] * 255).astype(np.uint8)
 
 
+def mend_truck(sprite, box):
+    """The truck with its dark parts: the hero picture's truck, made this
+    one's size, put in behind it. Only its dark parts are used, and they
+    take the place of the scraps of them this picture has; the roof, the
+    side with its lettering, the cab and the wheels stay this picture's
+    own, which is sharper. Returns the truck and its box (which the back
+    end, now there, makes a little bigger)."""
+    hero = np.array(Image.open(HERO_TRUCK).convert("RGBA"))
+    R, G, B, A = channels(hero)
+    dark = (A > 40) & (R < 60) & (G < 130) & (B < 175)
+    # Their colours are run out over the rest of the truck, and the parts
+    # themselves reach a little way in under the rest: so no light gets into
+    # their edges as they are resized, and no gap is left along them
+    rgb = hero[..., :3].astype(float)
+    known = dark.copy()
+    while not known.all():
+        total = np.zeros_like(rgb)
+        count = np.zeros(known.shape)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            near = np.roll(np.roll(known, dy, 0), dx, 1)
+            total += np.roll(np.roll(rgb, dy, 0), dx, 1) * near[..., None]
+            count += near
+        ready = ~known & (count > 0)
+        rgb[ready] = total[ready] / count[ready][:, None]
+        known |= ready
+
+    by, fx, fy = TRUCK_FIT
+    x, y, w, h = box
+    ys, xs = np.where(A > 0)
+    x0 = min(x, int(np.floor(xs.min() * by + fx)))
+    y0 = min(y, int(np.floor(ys.min() * by + fy)))
+    x1 = max(x + w, int(np.ceil((xs.max() + 1) * by + fx)))
+    y1 = max(y + h, int(np.ceil((ys.max() + 1) * by + fy)))
+
+    def fit(channel):
+        img = Image.fromarray(np.clip(np.round(channel), 0, 255).astype(np.uint8))
+        to_hero = (1 / by, 0, (x0 - fx) / by, 0, 1 / by, (y0 - fy) / by)
+        return np.array(img.transform((x1 - x0, y1 - y0), Image.AFFINE, to_hero, Image.BICUBIC)).astype(float)
+
+    under = np.dstack([fit(rgb[..., i]) for i in range(3)])
+    cover = fit(np.where(grow(dark, 2), A, 0)) / 255
+    theirs, whole = fit(np.where(dark, A, 0)) / 255, fit(A) / 255
+
+    top = np.zeros((y1 - y0, x1 - x0, 4), np.uint8)
+    top[y - y0 : y - y0 + h, x - x0 : x - x0 + w] = sprite
+    R, G, B, A = channels(top)
+    # This picture's scraps of those parts: its dark blue where the hero's
+    # truck is dark, or where that truck is not at all (the lettering is
+    # as dark, but on the side of the box)
+    scraps = (R < 40) & (G < 125) & (B > 90) & (B < 170) & ((theirs > 0.9) | (whole < 0.1))
+    mine = np.where(scraps, 0, A) / 255
+    alpha = mine + cover * (1 - mine)
+    colour = top[..., :3] * mine[..., None] + under * (cover * (1 - mine))[..., None]
+    out = np.dstack([colour / np.maximum(alpha, 1e-6)[..., None], alpha * 255])
+    out = np.clip(np.round(out), 0, 255).astype(np.uint8)
+    out[out[..., 3] == 0] = 0
+    bx0, by0, bx1, by1 = box_of(out[..., 3] > 0)
+    return out[by0:by1, bx0:bx1], (x0 + bx0, y0 + by0, bx1 - bx0, by1 - by0)
+
+
 def freight():
     a = np.array(Image.open(os.path.join(ROOT, "freight-itsmart.png")).convert("RGBA"))
     R, G, B, A = channels(a)
@@ -622,6 +695,8 @@ def freight():
     print("vehicles (x, y, w, h)")
     for name, mask in (("truck", truck), ("plane", plane), ("ship", ship)):
         sprite, box = cut(a, mask)
+        if name == "truck":
+            sprite, box = mend_truck(sprite, box)
         save_png(sprite, f"freight-{name}.png")
         base[mask] = 0
         print(f"  {name}: {tuple(int(v) for v in box)}")

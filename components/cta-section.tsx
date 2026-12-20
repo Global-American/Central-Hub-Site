@@ -7,6 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import LogisticsGlobe from "@/components/logistics-globe";
 import { globeHubs } from "@/lib/warehouse-locations";
+import { LIVE_DEMO_CONTACT_HREF } from "@/lib/demo";
 
 export default function CTASection() {
   const [isVisible, setIsVisible] = useState(false);
@@ -95,11 +96,14 @@ export default function CTASection() {
               }`}
             >
               <h2 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-white mb-6 lg:mb-8 leading-tight">
-                Ready to Transform Your <span className="text-[#EB993C]">Logistics</span>?
+                One Platform for Your Entire <span className="text-[#EB993C] whitespace-nowrap">Supply Chain</span>
               </h2>
-              <p className="text-base md:text-lg lg:text-xl xl:text-2xl text-white/90 mb-8 lg:mb-10 leading-relaxed max-w-2xl">
-                Join thousands of businesses that trust Global American with their smart logistics solutions. 
-                Be smart, ship smarter with our intelligent platforms.
+              <p className="text-base md:text-lg lg:text-xl text-white/90 mb-8 lg:mb-10 leading-relaxed max-w-2xl">
+                Whether you are shipping daily orders through our parcel division,{" "}
+                <span className="font-semibold text-white whitespace-nowrap">Ship<span className="text-[#EB993C]">it</span> Smart</span>, or moving
+                international cargo with our freight division,{" "}
+                <span className="font-semibold text-white whitespace-nowrap">Freight<span className="text-[#EB993C]">it</span> Smart</span>, you manage everything in one
+                place—giving you total visibility, better rates, and smarter logistics worldwide.
               </p>
               
               <div className="flex flex-col sm:flex-row gap-4 lg:gap-5">
@@ -108,7 +112,15 @@ export default function CTASection() {
                   size="lg"
                   className="bg-[#EB993C] hover:bg-[#d88730] text-white font-semibold px-8 lg:px-10 py-4 lg:py-5 text-base lg:text-lg xl:text-xl rounded-lg shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-300"
                 >
-                  <Link href="/contact">Contact Sales →</Link>
+                  <Link href="/contact">Contact Us →</Link>
+                </Button>
+                {/* Opens the contact form with "Live demo requested" ticked */}
+                <Button
+                  asChild
+                  size="lg"
+                  className="bg-[#EB993C] hover:bg-[#d88730] text-white font-semibold px-8 lg:px-10 py-4 lg:py-5 text-base lg:text-lg xl:text-xl rounded-lg shadow-xl hover:shadow-2xl transform hover:scale-105 transition-all duration-300"
+                >
+                  <Link href={LIVE_DEMO_CONTACT_HREF}>Book a Platform Demo</Link>
                 </Button>
               </div>
             </div>

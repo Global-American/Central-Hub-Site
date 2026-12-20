@@ -50,10 +50,10 @@ export function Required() {
 
 /** One numbered step of a form. From lg up its title sits in a sticky
     column on the left so it stays in view through the longer steps.
-    In a stepped form (one step on screen at a time) pass `totalSteps`,
-    `hidden` for the steps not on screen, and `sectionRef` to reach the
-    step's fields; hidden steps stay mounted so their fields keep their
-    values and can still be validated. */
+    In a stepped form (see useFormSteps) pass `totalSteps`, `hidden` for
+    the steps not on screen, and `sectionRef` to reach the step's fields;
+    hidden steps stay mounted so their fields keep their values and can
+    still be validated. */
 export function FormSection({
   step,
   totalSteps,
@@ -126,83 +126,110 @@ const stepLabelClass: Record<StepState, string> = {
   upcoming: "text-[#324A6D]/50",
 };
 
-/** Breadcrumb trail for a stepped form (see useFormSteps). Steps already
-    reached are buttons that reopen them; steps still ahead are locked.
-    On narrow screens only the current step shows its label so all the
-    markers fit on one line; a trail of more than 5 steps also drops its
-    chevrons on phones and waits until lg to show every label. */
+/** How a stepped form is laid out:
+    `steps` one step on screen at a time, with the breadcrumb trail
+    `all`   every step on one page, no trail */
+export type FormView = "steps" | "all";
+
+const FORM_VIEW_OPTIONS: { value: FormView; label: string }[] = [
+  { value: "steps", label: "Step by step" },
+  { value: "all", label: "All on one page" },
+];
+
+/** Top of a stepped form (see useFormSteps): the choice between filling it
+    in step by step or all on one page, then the breadcrumb trail when it is
+    step by step. In the trail, steps already reached are buttons that
+    reopen them; steps still ahead are locked. On narrow screens only the
+    current step shows its label so all the markers fit on one line; a trail
+    of more than 5 steps also drops its chevrons on phones and waits until
+    lg to show every label. */
 export function StepTrail({
   label,
   steps,
   onSelect,
+  view,
+  onViewChange,
   navRef,
 }: {
   label: string;
   steps: { label: string; state: StepState }[];
   onSelect: (index: number) => void;
-  navRef?: React.Ref<HTMLElement>;
+  view: FormView;
+  onViewChange: (view: FormView) => void;
+  navRef?: React.Ref<HTMLDivElement>;
 }) {
   const isLong = steps.length > 5;
 
   return (
-    // A step change scrolls back up to the trail; the site's scroll-padding
+    // A step change scrolls back up to here; the site's scroll-padding
     // already clears the fixed header, scroll-mt adds a little air below it
-    <nav ref={navRef} aria-label={label} className="scroll-mt-4">
-      <ol
-        className={`flex items-center sm:gap-2 ${isLong ? "gap-1.5" : "gap-1"}`}
-      >
-        {steps.map((step, index) => {
-          const isCurrent = step.state === "current";
-          return (
-            <li key={index} className="flex min-w-0 items-center gap-1 sm:gap-2">
-              {index > 0 && (
-                <ChevronRight
-                  className={`h-4 w-4 shrink-0 text-[#1F447B]/40 ${
-                    isLong ? "hidden sm:block" : ""
-                  }`}
-                  aria-hidden
-                />
-              )}
-              <button
-                type="button"
-                onClick={() => onSelect(index)}
-                disabled={step.state === "upcoming"}
-                aria-current={isCurrent ? "step" : undefined}
-                aria-label={`Step ${index + 1}: ${step.label}, ${STEP_STATE_LABEL[step.state]}`}
-                className={`group flex min-w-0 items-center gap-2 rounded-full py-1 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EB993C] focus-visible:ring-offset-2 disabled:cursor-not-allowed ${
-                  isLong ? "lg:pr-2" : "md:pr-2"
-                }`}
-              >
-                <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-sm transition-colors sm:h-8 sm:w-8 ${stepMarkerClass[step.state]} ${
-                    step.state === "complete" || step.state === "available"
-                      ? "group-hover:border-[#EB993C]"
-                      : ""
-                  }`}
-                >
-                  {step.state === "complete" ? (
-                    <Check className="h-4 w-4" strokeWidth={3} aria-hidden />
-                  ) : (
-                    <span aria-hidden>{index + 1}</span>
+    <div ref={navRef} className="scroll-mt-4 space-y-6">
+      <SegmentedControl
+        label="How would you like to fill in this form?"
+        name="formView"
+        value={view}
+        options={FORM_VIEW_OPTIONS}
+        onChange={(next) => onViewChange(next as FormView)}
+      />
+      {view === "steps" && (
+        <nav aria-label={label}>
+          <ol
+            className={`flex items-center sm:gap-2 ${isLong ? "gap-1.5" : "gap-1"}`}
+          >
+            {steps.map((step, index) => {
+              const isCurrent = step.state === "current";
+              return (
+                <li key={index} className="flex min-w-0 items-center gap-1 sm:gap-2">
+                  {index > 0 && (
+                    <ChevronRight
+                      className={`h-4 w-4 shrink-0 text-[#1F447B]/40 ${
+                        isLong ? "hidden sm:block" : ""
+                      }`}
+                      aria-hidden
+                    />
                   )}
-                </span>
-                <span
-                  className={`truncate ${
-                    isCurrent ? "" : isLong ? "hidden lg:inline" : "hidden md:inline"
-                  } ${stepLabelClass[step.state]} ${
-                    step.state === "complete" || step.state === "available"
-                      ? "group-hover:text-[#EB993C]"
-                      : ""
-                  }`}
-                >
-                  {step.label}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-    </nav>
+                  <button
+                    type="button"
+                    onClick={() => onSelect(index)}
+                    disabled={step.state === "upcoming"}
+                    aria-current={isCurrent ? "step" : undefined}
+                    aria-label={`Step ${index + 1}: ${step.label}, ${STEP_STATE_LABEL[step.state]}`}
+                    className={`group flex min-w-0 items-center gap-2 rounded-full py-1 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EB993C] focus-visible:ring-offset-2 disabled:cursor-not-allowed ${
+                      isLong ? "lg:pr-2" : "md:pr-2"
+                    }`}
+                  >
+                    <span
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-sm transition-colors sm:h-8 sm:w-8 ${stepMarkerClass[step.state]} ${
+                        step.state === "complete" || step.state === "available"
+                          ? "group-hover:border-[#EB993C]"
+                          : ""
+                      }`}
+                    >
+                      {step.state === "complete" ? (
+                        <Check className="h-4 w-4" strokeWidth={3} aria-hidden />
+                      ) : (
+                        <span aria-hidden>{index + 1}</span>
+                      )}
+                    </span>
+                    <span
+                      className={`truncate ${
+                        isCurrent ? "" : isLong ? "hidden lg:inline" : "hidden md:inline"
+                      } ${stepLabelClass[step.state]} ${
+                        step.state === "complete" || step.state === "available"
+                          ? "group-hover:text-[#EB993C]"
+                          : ""
+                      }`}
+                    >
+                      {step.label}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+      )}
+    </div>
   );
 }
 

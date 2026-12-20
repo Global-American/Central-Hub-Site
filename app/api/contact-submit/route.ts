@@ -10,6 +10,8 @@ type ContactPayload = {
   phoneCountryCode?: string;
   message?: string;
   selectedBrands?: string[];
+  freightItSmartServices?: unknown;
+  liveDemoRequested?: boolean;
 };
 
 const DEFAULT_BILLING_API_BASE =
@@ -28,6 +30,37 @@ const BILLING_QUOTES_SECRET = process.env.BILLING_QUOTES_SECRET || "";
 
 function asString(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
+}
+
+// What was ticked under Freight itSmart on the contact form, in words: each
+// one's id and name and, for an "Other" lane, the lanes typed under it. Kept
+// to the shape and sizes the form sends.
+function asFreightServices(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 40).flatMap((entry) => {
+    if (typeof entry !== "object" || entry === null) return [];
+    const { id, name, routes } = entry as Record<string, unknown>;
+    const service = {
+      id: asString(id).slice(0, 60),
+      name: asString(name).slice(0, 80),
+    };
+    if (!service.id) return [];
+    if (!Array.isArray(routes)) return [service];
+    return [
+      {
+        ...service,
+        routes: routes.slice(0, 10).flatMap((route) => {
+          if (typeof route !== "object" || route === null) return [];
+          const { from, to } = route as Record<string, unknown>;
+          const lane = {
+            from: asString(from).slice(0, 80),
+            to: asString(to).slice(0, 80),
+          };
+          return lane.from || lane.to ? [lane] : [];
+        }),
+      },
+    ];
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -89,6 +122,12 @@ export async function POST(req: NextRequest) {
           selectedBrands: Array.isArray(payload.selectedBrands)
             ? payload.selectedBrands
             : [],
+          // The Freight itSmart choices by name, with any lanes typed in
+          freightItSmartServices: asFreightServices(
+            payload.freightItSmartServices,
+          ),
+          // Ticked on the contact form, or pre-ticked by "Book a Live Demo"
+          liveDemoRequested: payload.liveDemoRequested === true,
         },
         location: "Ship It Smart",
       }),

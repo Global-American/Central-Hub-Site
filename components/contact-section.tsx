@@ -335,6 +335,11 @@ import {
   ChevronDown,
   Phone,
   Mail,
+  MonitorPlay,
+  Plane,
+  Plus,
+  X,
+  PackageCheck,
 } from "lucide-react";
 import Link from "next/link";
 import SocialLinks from "@/components/social-links";
@@ -472,7 +477,7 @@ const brands = [
 const shipItSmartServices = [
   {
     id: "usDomestic",
-    name: "US Domestic",
+    name: "US Domestic/Final Mile",
     icon: <Ship className="h-4 w-4" />,
   },
   {
@@ -486,8 +491,8 @@ const shipItSmartServices = [
     icon: <RotateCcw className="h-4 w-4" />,
   },
   {
-    id: "ukFinalMile",
-    name: "UK Final Mile",
+    id: "chinaExports",
+    name: "China Exports",
     icon: <Package className="h-4 w-4" />,
   },
   {
@@ -496,8 +501,13 @@ const shipItSmartServices = [
     icon: <Package className="h-4 w-4" />,
   },
   {
-    id: "chinaExports",
-    name: "China Exports",
+    id: "ukFinalMile",
+    name: "UK Final Mile",
+    icon: <Package className="h-4 w-4" />,
+  },
+  {
+    id: "euFinalMile",
+    name: "EU Final Mile",
     icon: <Package className="h-4 w-4" />,
   },
   {
@@ -506,6 +516,109 @@ const shipItSmartServices = [
     icon: <Package className="h-4 w-4" />,
   },
 ];
+
+const returnItSmartServices = [
+  {
+    id: "returnsProcessing",
+    name: "Returns Processing",
+    icon: <PackageCheck className="h-4 w-4" />,
+  },
+  {
+    id: "returnsShipping",
+    name: "Returns Shipping",
+    icon: <Truck className="h-4 w-4" />,
+  },
+];
+
+// What Freight itSmart can be asked about, as a tree: a mode (air, ocean),
+// under ocean the container loads, and under air and under each container
+// load the lanes. What is under an item only shows, and only counts, while
+// the item itself is ticked.
+type FreightItem = {
+  id: string;
+  name: string;
+  // Its name with what it is under, for the people who read the form
+  fullName: string;
+  description: string;
+  icon?: React.ReactNode;
+  // The items under it, and what the visitor is asked about them
+  children?: FreightItem[];
+  childrenLabel?: string;
+  // Set where the lanes are under it: what its lanes' ids start with
+  lanePrefix?: string;
+};
+
+const freightItSmartModes: FreightItem[] = [
+  {
+    id: "airFreight",
+    name: "Air",
+    fullName: "Air",
+    description: "Time-critical airfreight",
+    icon: <Plane className="h-4 w-4" />,
+    lanePrefix: "air",
+  },
+  {
+    id: "oceanFreight",
+    name: "Ocean",
+    fullName: "Ocean",
+    description: "Cost-effective ocean freight",
+    icon: <Ship className="h-4 w-4" />,
+    childrenLabel: "Which container load?",
+    children: [
+      {
+        id: "oceanLcl",
+        name: "LCL",
+        fullName: "Ocean LCL",
+        description: "Less than Container Load",
+        lanePrefix: "oceanLcl",
+      },
+      {
+        id: "oceanFcl",
+        name: "FCL",
+        fullName: "Ocean FCL",
+        description: "Full Container Load",
+        lanePrefix: "oceanFcl",
+      },
+    ],
+  },
+];
+
+// The lanes, the same under air and under each container load. A lane's id
+// is this one after its item's prefix: "airUsExports", "oceanLclOther".
+const freightLanes = [
+  { id: "UsExports", name: "US Exports" },
+  { id: "UsImports", name: "US Imports" },
+  { id: "ChinaExports", name: "China Exports" },
+  { id: "UkExports", name: "UK Exports" },
+  { id: "UkImports", name: "UK Imports" },
+  { id: "Other", name: "Other" },
+];
+const freightLaneId = (item: FreightItem, laneId: string) =>
+  `${item.lanePrefix}${laneId}`;
+
+// "Other" asks where from and where to, for as many lanes as the visitor
+// adds, up to this many
+type FreightRoute = { from: string; to: string };
+const MAX_FREIGHT_ROUTES = 10;
+const emptyFreightRoute = (): FreightRoute => ({ from: "", to: "" });
+
+// Every item of the tree, however deep
+const allFreightItems = (items: FreightItem[]): FreightItem[] =>
+  items.flatMap((item) => [item, ...allFreightItems(item.children ?? [])]);
+
+// The ids of everything under an item: its items, and its and their lanes
+const freightIdsUnder = (item: FreightItem): string[] => [
+  ...(item.lanePrefix
+    ? freightLanes.map((lane) => freightLaneId(item, lane.id))
+    : []),
+  ...(item.children ?? []).flatMap((child) => [
+    child.id,
+    ...freightIdsUnder(child),
+  ]),
+];
+
+const freightRouteInputClass =
+  "w-full min-w-0 rounded-md border-2 border-[#1F447B] bg-white px-3 py-1.5 text-base text-[#324A6D] placeholder:text-[#324A6D]/50 focus:border-[#EB993C] focus:outline-none sm:text-sm";
 
 export default function ContactPage() {
   const [isVisible, setIsVisible] = useState(false);
@@ -524,8 +637,23 @@ export default function ContactPage() {
     message: "",
     selectedBrands: [] as string[],
     selectedShipItSmartServices: [] as string[],
+    selectedReturnItSmartServices: [] as string[],
+    // The ticked Freight itSmart items and lanes, by id
+    selectedFreightItSmartServices: [] as string[],
+    // The lanes typed under "Other", by the id of the item they are under
+    freightOtherRoutes: {} as Record<string, FreightRoute[]>,
+    liveDemoRequested: false,
   });
   const sectionRef = useRef<HTMLElement>(null);
+
+  // "Book a Live Demo" on the /demo page links here with ?demo=1, which
+  // ticks the "Live demo requested" box. The visitor can still untick it.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("demo") === "1") {
+      setFormData((prev) => ({ ...prev, liveDemoRequested: true }));
+    }
+  }, []);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -579,6 +707,16 @@ export default function ContactPage() {
         brandId === "shipitsmart" && !checked
           ? []
           : prev.selectedShipItSmartServices,
+      selectedReturnItSmartServices:
+        brandId === "returnitsmart" && !checked
+          ? []
+          : prev.selectedReturnItSmartServices,
+      selectedFreightItSmartServices:
+        brandId === "freightitsmart" && !checked
+          ? []
+          : prev.selectedFreightItSmartServices,
+      freightOtherRoutes:
+        brandId === "freightitsmart" && !checked ? {} : prev.freightOtherRoutes,
     }));
   };
 
@@ -591,6 +729,62 @@ export default function ContactPage() {
       selectedShipItSmartServices: checked
         ? [...prev.selectedShipItSmartServices, serviceId]
         : prev.selectedShipItSmartServices.filter((id) => id !== serviceId),
+    }));
+  };
+
+  const handleReturnItSmartServiceSelection = (
+    serviceId: string,
+    checked: boolean
+  ) => {
+    setFormData((prev) => ({
+      ...prev,
+      selectedReturnItSmartServices: checked
+        ? [...prev.selectedReturnItSmartServices, serviceId]
+        : prev.selectedReturnItSmartServices.filter((id) => id !== serviceId),
+    }));
+  };
+
+  // Ticks or unticks a Freight itSmart item or lane. Unticking an item also
+  // unticks everything under it. An "Other" lane has a first empty lane to
+  // type in while it is ticked, and none once it is not.
+  const handleFreightItSmartServiceSelection = (
+    serviceId: string,
+    checked: boolean
+  ) => {
+    const items = allFreightItems(freightItSmartModes);
+    const item = items.find((candidate) => candidate.id === serviceId);
+    const dropped = new Set([serviceId, ...(item ? freightIdsUnder(item) : [])]);
+    setFormData((prev) => {
+      const selected = checked
+        ? [...prev.selectedFreightItSmartServices, serviceId]
+        : prev.selectedFreightItSmartServices.filter((id) => !dropped.has(id));
+      const routes: Record<string, FreightRoute[]> = {};
+      items.forEach((holder) => {
+        if (!holder.lanePrefix) return;
+        if (!selected.includes(freightLaneId(holder, "Other"))) return;
+        routes[holder.id] = prev.freightOtherRoutes[holder.id] ?? [
+          emptyFreightRoute(),
+        ];
+      });
+      return {
+        ...prev,
+        selectedFreightItSmartServices: selected,
+        freightOtherRoutes: routes,
+      };
+    });
+  };
+
+  // Changes the lanes typed under one item's "Other"
+  const updateFreightRoutes = (
+    itemId: string,
+    change: (routes: FreightRoute[]) => FreightRoute[]
+  ) => {
+    setFormData((prev) => ({
+      ...prev,
+      freightOtherRoutes: {
+        ...prev.freightOtherRoutes,
+        [itemId]: change(prev.freightOtherRoutes[itemId] ?? []),
+      },
     }));
   };
 
@@ -611,13 +805,68 @@ export default function ContactPage() {
               name: service.name,
             }))
         : [];
-      const selectedBrands =
-        isShipItSmartSelected && shipItSmartServiceDetails.length > 0
-          ? [
-              ...formData.selectedBrands.filter((id) => id !== "shipitsmart"),
-              ...shipItSmartServiceDetails.map((service) => service.id),
-            ]
-          : formData.selectedBrands;
+      const returnItSmartServiceDetails = formData.selectedBrands.includes(
+        "returnitsmart"
+      )
+        ? returnItSmartServices
+            .filter((service) =>
+              formData.selectedReturnItSmartServices.includes(service.id)
+            )
+            .map((service) => ({ id: service.id, name: service.name }))
+        : [];
+      // What is ticked under Freight itSmart, as far down as it goes: an
+      // item's ticked lanes, or its ticked items, or the item itself where
+      // nothing under it is ticked. "Other" takes the lanes typed under it,
+      // without the ones left empty.
+      type FreightDetail = { id: string; name: string; routes?: FreightRoute[] };
+      const isFreightTicked = (id: string) =>
+        formData.selectedFreightItSmartServices.includes(id);
+      const freightDetailsOf = (item: FreightItem): FreightDetail[] => {
+        if (!isFreightTicked(item.id)) return [];
+        const under: FreightDetail[] = item.lanePrefix
+          ? freightLanes
+              .filter((lane) => isFreightTicked(freightLaneId(item, lane.id)))
+              .map((lane) => ({
+                id: freightLaneId(item, lane.id),
+                name: `${item.fullName}: ${lane.name}`,
+                ...(lane.id === "Other"
+                  ? {
+                      routes: (formData.freightOtherRoutes[item.id] ?? [])
+                        .map((route) => ({
+                          from: route.from.trim(),
+                          to: route.to.trim(),
+                        }))
+                        .filter((route) => route.from || route.to),
+                    }
+                  : {}),
+              }))
+          : (item.children ?? []).flatMap(freightDetailsOf);
+        return under.length > 0
+          ? under
+          : [{ id: item.id, name: item.fullName }];
+      };
+      const freightItSmartServiceDetails = formData.selectedBrands.includes(
+        "freightitsmart"
+      )
+        ? freightItSmartModes.flatMap(freightDetailsOf)
+        : [];
+      // A service whose own options are ticked is sent as those options in
+      // place of the service
+      const selectedBrands = formData.selectedBrands.flatMap((id) => {
+        if (id === "shipitsmart" && shipItSmartServiceDetails.length > 0) {
+          return shipItSmartServiceDetails.map((service) => service.id);
+        }
+        if (
+          id === "freightitsmart" &&
+          freightItSmartServiceDetails.length > 0
+        ) {
+          return freightItSmartServiceDetails.map((service) => service.id);
+        }
+        if (id === "returnitsmart" && returnItSmartServiceDetails.length > 0) {
+          return returnItSmartServiceDetails.map((service) => service.id);
+        }
+        return [id];
+      });
       const phoneCountry = findCountry(formData.phoneCountry);
       const country = findCountry(formData.country);
       const phoneNumber = formData.phone.trim();
@@ -632,6 +881,8 @@ export default function ContactPage() {
         selectedBrands,
         selectedBrandGroups: formData.selectedBrands,
         shipItSmartServices: shipItSmartServiceDetails,
+        freightItSmartServices: freightItSmartServiceDetails,
+        returnItSmartServices: returnItSmartServiceDetails,
       };
 
       const res = await fetch("/api/contact-submit", {
@@ -653,6 +904,10 @@ export default function ContactPage() {
         message: "",
         selectedBrands: [],
         selectedShipItSmartServices: [],
+        selectedReturnItSmartServices: [],
+        selectedFreightItSmartServices: [],
+        freightOtherRoutes: {},
+        liveDemoRequested: false,
       });
       setNotice({
         tone: "success",
@@ -671,6 +926,247 @@ export default function ContactPage() {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  // The panel under the services for one service's own options, where they
+  // are a plain list (Ship itSmart, Return itSmart): a tick box for each
+  const renderServiceOptions = (
+    brandName: string,
+    idPrefix: string,
+    services: Array<{ id: string; name: string; icon: React.ReactNode }>,
+    selected: string[],
+    onSelect: (serviceId: string, checked: boolean) => void
+  ) => (
+    <div className="relative rounded-xl border-2 border-dashed border-[#EB993C] bg-white/60 p-3">
+      <div className="mb-2 border-l-4 border-[#EB993C] pl-4">
+        <p className="text-sm font-semibold text-[#1F447B]">
+          Which {brandName} services are they interested in?
+        </p>
+        <p className="text-xs text-[#324A6D]">
+          These options only apply to the selected {brandName} service above.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {services.map((service) => (
+          <div
+            key={service.id}
+            className="group relative bg-white rounded-lg border-2 border-[#1F447B] p-2 hover:border-[#EB993C] hover:shadow-sm transition-all duration-200"
+          >
+            <div className="flex items-start space-x-3">
+              <SimpleCheckbox
+                id={`${idPrefix}-${service.id}`}
+                checked={selected.includes(service.id)}
+                onChange={(checked) => onSelect(service.id, checked)}
+              />
+              <div className="flex-1 min-w-0">
+                <label
+                  htmlFor={`${idPrefix}-${service.id}`}
+                  className="cursor-pointer block"
+                >
+                  <div className="flex items-center gap-2">
+                    <div className="text-[#EB993C]">{service.icon}</div>
+                    <span className="font-medium text-sm group-hover:text-[#EB993C] text-[#1F447B] transition-colors">
+                      {service.name}
+                    </span>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // One Freight itSmart item's card: its tick box and, while it is ticked,
+  // what is under it: its items (each a card like this one) or its lanes
+  const renderFreightItem = (item: FreightItem) => {
+    const isSelected = formData.selectedFreightItSmartServices.includes(
+      item.id
+    );
+    const otherId = freightLaneId(item, "Other");
+    const routes = formData.freightOtherRoutes[item.id] ?? [];
+    return (
+      <div
+        key={item.id}
+        className={`rounded-lg border-2 bg-white p-2 transition-all duration-200 hover:shadow-sm ${
+          isSelected
+            ? "border-[#EB993C]"
+            : "border-[#1F447B] hover:border-[#EB993C]"
+        }`}
+      >
+        <div className="group flex items-start space-x-3">
+          <SimpleCheckbox
+            id={`freightitsmart-${item.id}`}
+            checked={isSelected}
+            onChange={(checked) =>
+              handleFreightItSmartServiceSelection(item.id, checked)
+            }
+          />
+          <div className="flex-1 min-w-0">
+            <label
+              htmlFor={`freightitsmart-${item.id}`}
+              className="cursor-pointer block"
+            >
+              <div className="flex items-center gap-2">
+                {item.icon && (
+                  <div className="text-[#EB993C]">{item.icon}</div>
+                )}
+                <span className="font-medium text-sm group-hover:text-[#EB993C] text-[#1F447B] transition-colors">
+                  {item.name}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground leading-snug">
+                {item.description}
+              </p>
+            </label>
+          </div>
+        </div>
+
+        {isSelected && item.children && (
+          <fieldset className="mt-2 border-t border-[#1F447B]/20 pt-2">
+            <legend className="sr-only">
+              {item.fullName}: {item.childrenLabel}
+            </legend>
+            <p
+              aria-hidden="true"
+              className="mb-2 text-xs font-semibold text-[#324A6D]"
+            >
+              {item.childrenLabel}
+            </p>
+            <div className="space-y-2">
+              {item.children.map(renderFreightItem)}
+            </div>
+          </fieldset>
+        )}
+
+        {isSelected && item.lanePrefix && (
+          <fieldset className="mt-2 border-t border-[#1F447B]/20 pt-2">
+            <legend className="sr-only">{item.fullName}: Which lanes?</legend>
+            <p
+              aria-hidden="true"
+              className="mb-2 text-xs font-semibold text-[#324A6D]"
+            >
+              Which lanes?
+            </p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {freightLanes.map((lane) => {
+                const laneId = freightLaneId(item, lane.id);
+                return (
+                  <div
+                    key={laneId}
+                    className="group relative rounded-lg border-2 border-[#1F447B] bg-white p-2 hover:border-[#EB993C] hover:shadow-sm transition-all duration-200"
+                  >
+                    <div className="flex items-center space-x-3">
+                      <SimpleCheckbox
+                        id={`freightitsmart-${laneId}`}
+                        checked={formData.selectedFreightItSmartServices.includes(
+                          laneId
+                        )}
+                        onChange={(checked) =>
+                          handleFreightItSmartServiceSelection(laneId, checked)
+                        }
+                      />
+                      <label
+                        htmlFor={`freightitsmart-${laneId}`}
+                        className="flex-1 min-w-0 cursor-pointer font-medium text-sm group-hover:text-[#EB993C] text-[#1F447B] transition-colors"
+                      >
+                        {lane.name}
+                      </label>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* "Other": where from and where to, a row for each lane */}
+            {formData.selectedFreightItSmartServices.includes(otherId) && (
+              <div className="mt-2 rounded-lg bg-[#DBEAFE]/50 p-2">
+                <p className="mb-2 text-xs font-semibold text-[#324A6D]">
+                  Tell us the lane
+                </p>
+                <ul className="space-y-2">
+                  {routes.map((route, index) => (
+                    <li
+                      key={index}
+                      className="grid grid-cols-[1fr_auto] items-center gap-2 sm:grid-cols-[1fr_1fr_auto]"
+                    >
+                      <input
+                        type="text"
+                        value={route.from}
+                        onChange={(e) =>
+                          updateFreightRoutes(item.id, (all) =>
+                            all.map((entry, at) =>
+                              at === index
+                                ? { ...entry, from: e.target.value }
+                                : entry
+                            )
+                          )
+                        }
+                        placeholder="From"
+                        aria-label={`${item.fullName}, lane ${index + 1}: from`}
+                        maxLength={80}
+                        className={`${freightRouteInputClass} col-start-1`}
+                      />
+                      <input
+                        type="text"
+                        value={route.to}
+                        onChange={(e) =>
+                          updateFreightRoutes(item.id, (all) =>
+                            all.map((entry, at) =>
+                              at === index
+                                ? { ...entry, to: e.target.value }
+                                : entry
+                            )
+                          )
+                        }
+                        placeholder="To"
+                        aria-label={`${item.fullName}, lane ${index + 1}: to`}
+                        maxLength={80}
+                        className={`${freightRouteInputClass} col-start-1 sm:col-start-2`}
+                      />
+                      {/* The first lane stays; the ones added can go. On
+                          phones the button is beside the pair, which is one
+                          above the other there. */}
+                      {routes.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateFreightRoutes(item.id, (all) =>
+                              all.filter((_, at) => at !== index)
+                            )
+                          }
+                          aria-label={`Remove lane ${index + 1}`}
+                          className="col-start-2 row-span-2 row-start-1 flex h-8 w-8 items-center justify-center rounded-md text-[#1F447B] transition-colors hover:bg-white hover:text-[#EB993C] sm:col-start-3 sm:row-span-1"
+                        >
+                          <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                {routes.length < MAX_FREIGHT_ROUTES && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateFreightRoutes(item.id, (all) => [
+                        ...all,
+                        emptyFreightRoute(),
+                      ])
+                    }
+                    className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[#EB993C] transition-colors hover:text-[#d88730]"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    Add another lane
+                  </button>
+                )}
+              </div>
+            )}
+          </fieldset>
+        )}
+      </div>
+    );
   };
 
   const fade = isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4";
@@ -919,58 +1415,86 @@ export default function ContactPage() {
                     ))}
                   </div>
 
-                  {formData.selectedBrands.includes("shipitsmart") && (
+                  {formData.selectedBrands.includes("shipitsmart") &&
+                    renderServiceOptions(
+                      "Ship itSmart",
+                      "shipitsmart",
+                      shipItSmartServices,
+                      formData.selectedShipItSmartServices,
+                      handleShipItSmartServiceSelection
+                    )}
+
+                  {formData.selectedBrands.includes("freightitsmart") && (
                     <div className="relative rounded-xl border-2 border-dashed border-[#EB993C] bg-white/60 p-3">
                       <div className="mb-2 border-l-4 border-[#EB993C] pl-4">
                         <p className="text-sm font-semibold text-[#1F447B]">
-                          Which Ship itSmart services are they interested in?
+                          Which Freight itSmart services are they interested
+                          in?
                         </p>
                         <p className="text-xs text-[#324A6D]">
-                          These options only apply to the selected Ship itSmart
-                          service above.
+                          These options only apply to the selected Freight
+                          itSmart service above.
                         </p>
                       </div>
 
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {shipItSmartServices.map((service) => (
-                          <div
-                            key={service.id}
-                            className="group relative bg-white rounded-lg border-2 border-[#1F447B] p-2 hover:border-[#EB993C] hover:shadow-sm transition-all duration-200"
-                          >
-                            <div className="flex items-start space-x-3">
-                              <SimpleCheckbox
-                                id={`shipitsmart-${service.id}`}
-                                checked={formData.selectedShipItSmartServices.includes(
-                                  service.id
-                                )}
-                                onChange={(checked) =>
-                                  handleShipItSmartServiceSelection(
-                                    service.id,
-                                    checked
-                                  )
-                                }
-                              />
-                              <div className="flex-1 min-w-0">
-                                <label
-                                  htmlFor={`shipitsmart-${service.id}`}
-                                  className="cursor-pointer block"
-                                >
-                                  <div className="flex items-center gap-2">
-                                    <div className="text-[#EB993C]">
-                                      {service.icon}
-                                    </div>
-                                    <span className="font-medium text-sm group-hover:text-[#EB993C] text-[#1F447B] transition-colors">
-                                      {service.name}
-                                    </span>
-                                  </div>
-                                </label>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
+                      {/* An item is a card; ticking it opens what is under
+                          it inside the card */}
+                      <div className="space-y-2">
+                        {freightItSmartModes.map(renderFreightItem)}
                       </div>
                     </div>
                   )}
+
+                  {formData.selectedBrands.includes("returnitsmart") &&
+                    renderServiceOptions(
+                      "Return itSmart",
+                      "returnitsmart",
+                      returnItSmartServices,
+                      formData.selectedReturnItSmartServices,
+                      handleReturnItSmartServiceSelection
+                    )}
+                </div>
+
+                {/* Live demo request: pre-ticked when arriving from /demo */}
+                <div
+                  className={`group rounded-xl border-2 bg-white p-3 transition-all duration-200 hover:shadow-sm ${
+                    formData.liveDemoRequested
+                      ? "border-[#EB993C]"
+                      : "border-[#1F447B] hover:border-[#EB993C]/30"
+                  }`}
+                >
+                  <div className="flex items-start space-x-3">
+                    <SimpleCheckbox
+                      id="liveDemoRequested"
+                      checked={formData.liveDemoRequested}
+                      onChange={(checked) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          liveDemoRequested: checked,
+                        }))
+                      }
+                    />
+                    <div className="flex-1 min-w-0">
+                      <label
+                        htmlFor="liveDemoRequested"
+                        className="cursor-pointer block"
+                      >
+                        <div className="flex items-center gap-2 mb-0.5">
+                          <MonitorPlay
+                            className="h-4 w-4 text-[#EB993C]"
+                            aria-hidden="true"
+                          />
+                          <span className="font-medium text-sm group-hover:text-[#EB993C] text-[#1F447B] transition-colors">
+                            Live demo requested
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground leading-snug">
+                          We&apos;ll arrange a personalized walkthrough of the
+                          platform with our team.
+                        </p>
+                      </label>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Message */}

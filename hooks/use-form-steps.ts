@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { StepState } from "@/components/form-fields";
+import type { FormView, StepState } from "@/components/form-fields";
 
 type FormControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
@@ -12,7 +12,9 @@ const firstInvalidField = (panel: HTMLElement | null | undefined) =>
   ).find((field) => field.willValidate && !field.validity.valid);
 
 /** Turns a form of numbered FormSections into a wizard: one step on screen
-    at a time, with a StepTrail above it and StepActions below.
+    at a time, with a StepTrail above it and StepActions below. The trail
+    also lets the visitor switch to seeing every step on one page instead,
+    and back, at any point.
 
     Every step stays mounted (the others are only hidden) so each one's
     fields keep their values and can be validated at any point. Validation
@@ -25,12 +27,14 @@ export function useFormSteps(labels: string[]) {
   const stepCount = labels.length;
   const lastStep = stepCount - 1;
 
+  const [view, setView] = useState<FormView>("steps");
+  const isStepped = view === "steps";
   const [currentStep, setCurrentStep] = useState(0);
   // The furthest step opened so far: the trail can reopen anything up to it
   const [furthestStep, setFurthestStep] = useState(0);
   const [stepValid, setStepValid] = useState<boolean[]>([]);
   const stepRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const trailRef = useRef<HTMLElement>(null);
+  const trailRef = useRef<HTMLDivElement>(null);
   // What to do once a newly opened step is on screen
   const afterStepChange = useRef<"focus" | "report" | null>(null);
 
@@ -63,6 +67,11 @@ export function useFormSteps(labels: string[]) {
       return;
     }
 
+    showFromTop(panel);
+  }, [currentStep]);
+
+  /** Scrolls back up to the top of the form and moves focus to `panel` */
+  const showFromTop = (panel: HTMLElement | null | undefined) => {
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -71,7 +80,7 @@ export function useFormSteps(labels: string[]) {
       block: "start",
     });
     panel?.querySelector("h2")?.focus({ preventScroll: true });
-  }, [currentStep]);
+  };
 
   const openStep = (step: number, action: "focus" | "report") => {
     if (step === currentStep) {
@@ -98,11 +107,38 @@ export function useFormSteps(labels: string[]) {
     openStep(target, "focus");
   };
 
+  /** Switches between one step at a time and every step on one page.
+      Nothing is lost either way: the fields are mounted in both. */
+  const changeView = (next: FormView) => {
+    if (next === view) return;
+    if (next === "steps") {
+      // Steps filled in on the full page count as reached, so the trail
+      // can open anything up to the first one still unfinished
+      const firstUnfinished = stepRefs.current.findIndex((panel) =>
+        firstInvalidField(panel),
+      );
+      const reached = firstUnfinished === -1 ? lastStep : firstUnfinished;
+      setFurthestStep((prev) => Math.max(prev, reached));
+    }
+    setView(next);
+  };
+
   /** Call from the form's onSubmit (Continue and Enter in a field both
       submit). Before the last step it moves on and returns false. On the
-      last step it checks every step and returns true once the form is
-      ready to send. */
+      last step, or with every step on one page, it checks every step and
+      returns true once the form is ready to send. */
   const advance = () => {
+    if (!isStepped) {
+      // Every step is on screen, so the browser can point at the field
+      for (let step = 0; step <= lastStep; step++) {
+        const invalid = firstInvalidField(stepRefs.current[step]);
+        if (invalid) {
+          invalid.reportValidity();
+          return false;
+        }
+      }
+      return true;
+    }
     if (currentStep < lastStep) {
       goToStep(currentStep + 1);
       return false;
@@ -120,6 +156,8 @@ export function useFormSteps(labels: string[]) {
       the first step and locks the rest of the trail again. */
   const reset = () => {
     if (currentStep !== 0) afterStepChange.current = "focus";
+    // On the full page the step doesn't change, so go back up by hand
+    else if (!isStepped) showFromTop(stepRefs.current[0]);
     setCurrentStep(0);
     setFurthestStep(0);
   };
@@ -136,20 +174,30 @@ export function useFormSteps(labels: string[]) {
     advance,
     reset,
     /** Spread onto <StepTrail> */
-    trailProps: { steps: trailSteps, onSelect: goToStep, navRef: trailRef },
+    trailProps: {
+      steps: trailSteps,
+      onSelect: goToStep,
+      view,
+      onViewChange: changeView,
+      navRef: trailRef,
+    },
     /** Spread onto the FormSection for the step at `index` (0-based) */
     stepProps: (index: number) => ({
       step: index + 1,
       totalSteps: stepCount,
-      hidden: currentStep !== index,
+      hidden: isStepped && currentStep !== index,
       sectionRef: (el: HTMLDivElement | null) => {
         stepRefs.current[index] = el;
       },
     }),
     /** Spread onto <StepActions> */
     actionProps: {
-      isLastStep: currentStep === lastStep,
-      onBack: currentStep > 0 ? () => goToStep(currentStep - 1) : undefined,
+      // With every step on one page there is only the submit button
+      isLastStep: !isStepped || currentStep === lastStep,
+      onBack:
+        isStepped && currentStep > 0
+          ? () => goToStep(currentStep - 1)
+          : undefined,
     },
   };
 }

@@ -1,5 +1,6 @@
 import HeaderNav from "@/components/header-nav";
 import HeroSection from "@/components/hero-section";
+import UnifiedPlatformSection from "@/components/unified-platform-section";
 import OurBrandsSection from "@/components/our-brands-section";
 import TestimonialsSection from "@/components/testimonials-section";
 import FAQSection from "@/components/faq-section";
@@ -14,6 +15,8 @@ export default function GlobalAmericanLandingPage() {
         <HeroSection />
         {/* Background fade begins after the hero and ends at the CTA banner */}
         <div className="relative">
+          {/* Why the divisions share a platform, before the cards for each */}
+          <UnifiedPlatformSection />
           <OurBrandsSection />
           <TestimonialsSection />
           {/* Last objections answered right before the closing CTA */}

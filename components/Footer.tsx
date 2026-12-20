@@ -199,6 +199,7 @@ export default function Footer() {
                 { label: "About Us", href: "/about" },
                 { label: "Contact Us", href: "/contact" },
                 { label: "FAQ", href: "/#faq" },
+                { label: "Demo", href: "/demo" },
                 // Too long for half the column on most desktop widths, so
                 // these two take a row each instead of breaking in two.
                 { label: "Book a Shipment", href: "/bookingForm", wide: true },

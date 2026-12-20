@@ -70,6 +70,7 @@ const navLinks = [
   { href: "/quote", label: "Quote" },
   { href: "/bookingForm", label: "Book a Shipment" },
   { href: "/accountForm", label: "Open an Account" },
+  { href: "/demo", label: "Demo" },
   { href: "/contact", label: "Contact Us" },
 ];
 
@@ -178,14 +179,14 @@ export default function HeaderNav() {
 
         <span className="mx-3 hidden h-6 w-px bg-[#1F447B]/15 lg:block xl:mx-5" aria-hidden="true" />
 
-        {/* Seven links: between lg and xl they are set a little tighter so
+        {/* Eight links: between lg and xl they are set a little tighter so
             they stay on one line beside the logo and Log In. */}
-        <nav className="hidden items-center gap-0.5 lg:flex xl:gap-1">
+        <nav className="hidden items-center gap-0.5 lg:flex">
           {navLinks.map(({ href, label }) => (
             <Link
               key={href}
               href={href}
-              className={`whitespace-nowrap rounded-lg px-2 py-2 text-sm transition-colors duration-200 xl:px-3 xl:text-[15px] ${
+              className={`whitespace-nowrap rounded-lg px-1.5 py-2 text-sm transition-colors duration-200 xl:px-3 xl:text-[15px] ${
                 isActiveLink(href)
                   ? "bg-[#DBEAFE] font-semibold text-[#1F447B]"
                   : "font-medium text-[#1F447B]/75 hover:bg-[#DBEAFE] hover:text-[#1F447B]"
@@ -409,15 +410,15 @@ export default function HeaderNav() {
             </Link>
 
             <Link
-              href="/#demo"
+              href="/demo"
               onClick={() => setIsMobileMenuOpen(false)}
-              className={`block text-lg font-medium transition-all duration-200 py-2 w-full text-left relative ${isActiveLink("/#demo")
+              className={`block text-lg font-medium transition-all duration-200 py-2 w-full text-left relative ${isActiveLink("/demo")
                   ? "text-[#1F447B] font-semibold"
                   : "text-muted-foreground hover:text-[#EB993C]"
                 }`}
             >
               Demo
-              {isActiveLink("/#demo") && (
+              {isActiveLink("/demo") && (
                 <div className="absolute bottom-0 left-0 w-8 h-0.5 bg-[#1F447B] rounded-full"></div>
               )}
             </Link>

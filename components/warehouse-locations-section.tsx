@@ -91,7 +91,7 @@ export default function WarehouseLocationsSection() {
       id="warehouse-locations"
       className="mt-0 pt-6 md:pt-8 lg:pt-10 pb-20 md:pb-24 lg:pb-28"
     >
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div
           className={`text-center mb-8 transition-all duration-700 ${

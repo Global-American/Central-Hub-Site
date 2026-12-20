@@ -59,7 +59,14 @@ const faqSchema = {
   })),
 };
 
-export default function FAQSection() {
+export default function FAQSection({
+  // How wide the section's content is and its side padding. The default is
+  // the homepage's; a page with a narrower column passes its own, so that
+  // the questions line up with the rest of it.
+  widthClassName = "max-w-7xl px-6 sm:px-8 lg:px-8 xl:px-12",
+}: {
+  widthClassName?: string;
+}) {
   // Arriving on /#faq (the footer link, from another page or a fresh load):
   // the browser jumps to the section before the brand carousel above has
   // pinned itself, and the pin then adds its scroll distance above us, so the
@@ -94,7 +101,7 @@ export default function FAQSection() {
       aria-labelledby="faq-heading"
       className="relative pb-16 md:pb-20 lg:pb-24 xl:pb-28"
     >
-      <div className="container mx-auto max-w-7xl px-6 sm:px-8 lg:px-8 xl:px-12">
+      <div className={`container mx-auto ${widthClassName}`}>
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
           {/* Heading column; stays in view on desktop while the answers scroll */}
           <div className="text-center lg:sticky lg:top-28 lg:self-start lg:text-left">

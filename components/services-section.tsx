@@ -79,8 +79,10 @@ function Reveal({
 }
 
 export default function ServicesSection() {
+  // The bottom padding is the space above the line that the page draws under
+  // this section
   return (
-    <section id="services" className="pt-28 pb-16 md:pt-32 md:pb-20">
+    <section id="services" className="pt-28 pb-12 md:pt-32 md:pb-16">
       <div className="container mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <Reveal className="max-w-2xl">
@@ -92,9 +94,15 @@ export default function ServicesSection() {
             <span className="text-[#EB993C]">Solutions</span>
           </h1>
           <p className="mt-4 text-lg leading-relaxed text-[#324A6D]/70">
-            Four dedicated platforms covering shipping, freight, returns and
-            fulfillment, built to power your business growth. Here&apos;s what
-            each one does and who it&apos;s for.
+            Managing parcel carriers, online store integrations, and
+            international cargo shouldn&apos;t slow your business down. Global
+            American LLC brings everything together under one roof.
+          </p>
+          <p className="mt-4 text-lg leading-relaxed text-[#324A6D]/70">
+            Powered by Shipit Smart for high-speed parcel shipping and Freightit
+            Smart for consultative air and ocean freight, we give you the
+            technology, rates, and expertise to move goods smarter—across town
+            or around the globe.
           </p>
         </Reveal>
 
