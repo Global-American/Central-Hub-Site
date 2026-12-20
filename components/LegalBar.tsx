@@ -20,7 +20,7 @@ export default function LegalBar() {
               href="/terms"
               className="text-sm font-medium text-[#1F447B] hover:text-[#EB993C] transition-colors"
             >
-              Terms of Service
+              Terms &amp; Conditions
             </Link>
             <Link
               href="/cookies"

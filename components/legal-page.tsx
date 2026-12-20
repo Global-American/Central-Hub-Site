@@ -15,7 +15,7 @@ export type LegalSection = {
 
 const legalDocuments = [
   { href: "/privacy", label: "Privacy Policy" },
-  { href: "/terms", label: "Terms of Service" },
+  { href: "/terms", label: "Terms & Conditions" },
   { href: "/cookies", label: "Cookie Policy" },
 ] as const;
 
@@ -56,6 +56,7 @@ export default function LegalPage({
   accent,
   updated,
   intro,
+  preamble,
   sections,
 }: {
   current: LegalDocumentHref;
@@ -65,7 +66,10 @@ export default function LegalPage({
   accent: string;
   /** Shown as "Last updated", e.g. "November 16, 2026" */
   updated: string;
-  intro: React.ReactNode;
+  /** Short lead under the heading; left out when the document has none */
+  intro?: React.ReactNode;
+  /** Unnumbered opening text of the document itself, shown above section 1 */
+  preamble?: React.ReactNode;
   sections: LegalSection[];
 }) {
   return (
@@ -85,7 +89,7 @@ export default function LegalPage({
               <p className="mt-4 text-sm font-semibold text-[#1F447B]">
                 Last updated: {updated}
               </p>
-              <div className="legal-prose mt-4 text-lg">{intro}</div>
+              {intro && <div className="legal-prose mt-4 text-lg">{intro}</div>}
 
               {/* Switch between the three documents */}
               <nav aria-label="Legal documents" className="mt-8 flex flex-wrap gap-2">
@@ -132,13 +136,16 @@ export default function LegalPage({
               </nav>
 
               <article className="min-w-0">
+                {preamble && <div className="legal-prose">{preamble}</div>}
                 {sections.map((section, index) => (
                   <section
                     key={section.id}
                     id={section.id}
                     aria-labelledby={`${section.id}-heading`}
                     className={
-                      index === 0 ? "" : "mt-10 border-t border-[#1F447B]/15 pt-10"
+                      index === 0 && !preamble
+                        ? ""
+                        : "mt-10 border-t border-[#1F447B]/15 pt-10"
                     }
                   >
                     <h2

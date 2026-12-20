@@ -703,6 +703,62 @@ select:not([multiple]):not([size]):not(.appearance-none) {
   .legal-prose tr + tr td {
     border-top: 1px solid rgb(31 68 123 / 0.12);
   }
+  /* Numbered contract clauses (app/terms/page.tsx). The number is written
+     out in the markup ("3.1", "(a)", "i.") instead of left to list markers,
+     because the text refers to clauses by number ("Condition 7.2") and the
+     numbers have to match the signed document exactly. */
+  .legal-prose .legal-clauses {
+    list-style: none;
+    padding-left: 0;
+  }
+  .legal-prose .legal-clauses > li {
+    display: flex;
+    gap: 0.75rem;
+    /* Clear the fixed header when a clause is opened by its #anchor */
+    scroll-margin-top: 7rem;
+  }
+  .legal-prose .legal-clauses > li + li {
+    margin-top: 1rem;
+  }
+  .legal-prose .legal-clauses > li > div {
+    min-width: 0;
+    flex: 1;
+  }
+  .legal-prose .legal-clause-number {
+    flex: none;
+    min-width: 2.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #eb993c;
+  }
+  .legal-prose .legal-clauses .legal-clauses {
+    margin-top: 0.75rem;
+  }
+  .legal-prose .legal-clauses .legal-clauses > li + li {
+    margin-top: 0.5rem;
+  }
+  .legal-prose .legal-clauses .legal-clauses .legal-clause-number {
+    min-width: 1.75rem;
+  }
+  /* Defined terms: term beside its meaning from sm up, stacked on phones */
+  .legal-prose .legal-definitions {
+    border-top: 1px solid rgb(31 68 123 / 0.12);
+  }
+  .legal-prose .legal-definitions > div {
+    display: grid;
+    gap: 0.25rem 1.5rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid rgb(31 68 123 / 0.12);
+  }
+  .legal-prose .legal-definitions dt {
+    font-weight: 600;
+    color: #1f447b;
+  }
+  @media (min-width: 640px) {
+    .legal-prose .legal-definitions > div {
+      grid-template-columns: 12rem minmax(0, 1fr);
+    }
+  }
 }
 
 /* Section title pills ("Our Brands", "Customer Stories", "How It Works"):
